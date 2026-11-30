@@ -16,7 +16,7 @@ To use a real model instead, pass a GPTCustomAutoJudge (no other change):
     from yescieval import GPTCustomAutoJudge
     from examples.rob2_minimal import make_input, run
 
-    judge = GPTCustomAutoJudge()  # defaults: max_attempts=3, retry_delay=5
+    judge = GPTCustomAutoJudge()  # defaults: max_attempts=1, retry_delay=5
     judge.from_pretrained(model_id="gpt-4o-mini", token=os.environ["OPENAI_API_KEY"])
     print(run(make_input(), judge).model_dump_json(indent=2))
 """

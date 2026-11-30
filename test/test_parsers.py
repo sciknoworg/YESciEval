@@ -97,7 +97,18 @@ class TestGPTParser(unittest.TestCase):
         with patch("yescieval.parser.parsers.OpenAI") as client:
             parser = GPTParser("test-key")
         client.assert_called_once_with(api_key="test-key")
-        self.assertEqual((parser.parser_model, parser.max_attempts, parser.retry_delay), ("gpt-4o-mini", 3, 3))
+        self.assertEqual((parser.parser_model, parser.max_attempts, parser.retry_delay), ("gpt-4o-mini", 1, 5))
+
+    def test_default_parser_does_not_retry(self):
+        with patch("yescieval.parser.parsers.OpenAI"):
+            parser = GPTParser("test-key")
+        parser.client = MagicMock()
+        parser.client.chat.completions.create.side_effect = [ConnectionError("timeout"), completion(self.likert)]
+        with patch("yescieval.utils.llms.time.sleep") as sleep:
+            with self.assertRaises(ConnectionError):
+                parser.parse(self.raw_output)
+        self.assertEqual(parser.client.chat.completions.create.call_count, 1)
+        sleep.assert_not_called()
 
     def test_custom_response_model(self):
         parser = make_parser(completion(self.label))

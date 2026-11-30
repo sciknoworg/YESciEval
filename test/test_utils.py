@@ -127,6 +127,15 @@ class TestCallWithRetries(unittest.TestCase):
         self.assertEqual(operation.call_count, 2)
         self.assertEqual(sleep.call_count, 1)
 
+    def test_default_is_one_attempt_without_retry(self, sleep):
+        operation = MagicMock(side_effect=[ValueError("first"), "result"])
+        with self.assertLogs("yescieval.utils.llms", level="ERROR") as logs:
+            with self.assertRaisesRegex(ValueError, "first"):
+                call_with_retries(operation)
+        operation.assert_called_once_with()
+        sleep.assert_not_called()
+        self.assertIn("after 1 attempt(s)", logs.output[0])
+
     def test_no_attempt_below_one(self, sleep):
         operation = MagicMock()
         for max_attempts in (0, -1):

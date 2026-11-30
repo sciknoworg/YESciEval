@@ -32,11 +32,12 @@ class GPTCustomAutoJudge(Judge):
     Judge backed by an OpenAI chat model.
 
     The result format is the rubric's `response_model`; each result is validated against it and
-    then checked by `rubric.validate_result()`. Failed API calls or invalid results are retried
-    up to `max_attempts` times, waiting `retry_delay` seconds between attempts.
+    then checked by `rubric.validate_result()`. Failed API calls or invalid results can be retried
+    by setting `max_attempts` (total number of attempts, default 1) above 1; `retry_delay` is the
+    wait in seconds between attempts (default 5).
     """
 
-    def __init__(self, max_attempts: int = 3, retry_delay: float = 5):
+    def __init__(self, max_attempts: int = 1, retry_delay: int = 5):
         self.max_attempts = max_attempts
         self.retry_delay = retry_delay
         self.client = None

@@ -181,7 +181,16 @@ class TestGPTCustomAutoJudge(unittest.TestCase):
             judge.from_pretrained(model_id="gpt-4o", token="test-key")
         client.assert_called_once_with(api_key="test-key")
         self.assertEqual(judge.model_name, "gpt-4o")
-        self.assertEqual((judge.max_attempts, judge.retry_delay), (3, 5))
+        self.assertEqual((judge.max_attempts, judge.retry_delay), (1, 5))
+
+    def test_default_judge_does_not_retry(self):
+        judge = make_judge("gpt-4o", function_call_message("{not json"), function_call_message(self.likert))
+        judge.max_attempts = GPTCustomAutoJudge().max_attempts
+        with patch("yescieval.utils.llms.time.sleep") as sleep:
+            with self.assertRaises(ValueError):
+                judge.judge(self.likert_rubric)
+        self.assertEqual(judge.client.chat.completions.create.call_count, 1)
+        sleep.assert_not_called()
 
 
 if __name__ == "__main__":

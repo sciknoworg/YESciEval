@@ -11,10 +11,10 @@ class GPTParser(Parser):
     Parser that extracts a structured evaluation result from free text with an OpenAI model.
 
     The extraction schema is built from the requested response model (`RubricLikertScale` by default).
-    Failed API calls or invalid results are retried up to `max_attempts` times, waiting `retry_delay`
-    seconds between attempts.
+    Failed API calls or invalid results can be retried by setting `max_attempts` (total number of
+    attempts, default 1) above 1; `retry_delay` is the wait in seconds between attempts (default 5).
     """
-    def __init__(self, openai_key:str, parser_model:str="gpt-4o-mini", max_attempts: int = 3, retry_delay: float = 3):
+    def __init__(self, openai_key:str, parser_model:str="gpt-4o-mini", max_attempts: int = 1, retry_delay: int = 5):
         self.client = OpenAI(api_key=openai_key)
         self.parser_model = parser_model
         self.max_attempts = max_attempts
