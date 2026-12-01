@@ -5,7 +5,8 @@ from typing import ClassVar, Literal
 from unittest.mock import MagicMock, patch
 from pydantic import BaseModel, ValidationError
 from yescieval import GPTCustomAutoJudge, Rubric
-from yescieval.base import RubricLikertScale
+from yescieval.base import RubricLikertScale, RubricPairwiseLikertScale
+from yescieval.rubric.pairwise.breadth import MethodCoverage as PairwiseMethodCoverage
 from yescieval.rubric.pointwise.breadth import (ContextCoverage, DimensionCoverage, MethodCoverage,
                                                 ScaleCoverage, ScopeCoverage)
 from yescieval.rubric.pointwise.depth import CausalReasoning, MechanisticUnderstanding, TemporalPrecision
@@ -86,6 +87,9 @@ class TestGPTCustomAutoJudge(unittest.TestCase):
         self.label_rubric = LabelRubric()
         self.likert = {"rating": 4, "rationale": "Informative synthesis."}
         self.label = {"label": "yes", "rationale": "The claim is stated in the abstract."}
+        self.pairwise_rubric = PairwiseMethodCoverage(papers=self.papers, question="q", answer_a="a", answer_b="b")
+        self.pairwise = {"ResponseA": {"rating": 4, "rationale": "Covers several methods."},
+                         "ResponseB": {"rating": 2, "rationale": "Covers one method."}}
 
     def request(self, judge: GPTCustomAutoJudge, call: int = 0) -> dict:
         return judge.client.chat.completions.create.call_args_list[call].kwargs
@@ -108,6 +112,19 @@ class TestGPTCustomAutoJudge(unittest.TestCase):
                 judge = make_judge("gpt-5.2", text_message({rubric.name: self.likert}))
                 self.assertEqual(judge.judge(rubric), RubricLikertScale(**self.likert))
                 self.assertNotIn("functions", self.request(judge))
+
+    def test_pairwise_rubric_returns_pairwise_likert_scale(self):
+        judge = make_judge("gpt-4o", function_call_message(self.pairwise))
+        self.assertEqual(judge.judge(self.pairwise_rubric), RubricPairwiseLikertScale(**self.pairwise))
+        self.assertEqual(self.request(judge)["functions"][0]["parameters"],
+                         RubricPairwiseLikertScale.model_json_schema())
+
+    def test_pairwise_rubric_text_response_keyed_by_rubric_name(self):
+        # Same format as the pairwise prompts: ratings as strings, wrapped in the rubric name.
+        text = {"MethodCoverage": {"ResponseA": {"rating": "4", "rationale": "Covers several methods."},
+                                   "ResponseB": {"rating": "2", "rationale": "Covers one method."}}}
+        judge = make_judge("gpt-5.2", text_message(text))
+        self.assertEqual(judge.judge(self.pairwise_rubric), RubricPairwiseLikertScale(**self.pairwise))
 
     def test_function_call_request(self):
         judge = make_judge("gpt-4o", function_call_message(self.likert))

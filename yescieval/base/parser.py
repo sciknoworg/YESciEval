@@ -8,6 +8,12 @@ class RubricLikertScale(BaseModel):
     rationale: str = Field(..., description="Textual explanation for the rating")
 
 
+class RubricPairwiseLikertScale(BaseModel):
+    """Ratings and rationales for Response A and Response B of a pairwise rubric."""
+    ResponseA: RubricLikertScale = Field(..., description="Rating and rationale for Response A")
+    ResponseB: RubricLikertScale = Field(..., description="Rating and rationale for Response B")
+
+
 class Parser(ABC):
     """
     Abstract base class for parsing model outputs into validated evaluation results.

@@ -11,13 +11,14 @@ from .rob2 import (
     RoB2SignalingResult,
 )
 from .domain import Domain
-from .parser import Parser, RubricLikertScale
+from .parser import Parser, RubricLikertScale, RubricPairwiseLikertScale
 from .judge import Judge
 
 __all__ = [
     "Rubric",
     "Parser",
     "RubricLikertScale",
+    "RubricPairwiseLikertScale",
     "Judge",
     "Domain",
     "PointwiseRubric",

@@ -2,7 +2,7 @@ from abc import ABC
 from pydantic import BaseModel
 from typing import ClassVar, Dict, List, Optional, Type
 from ..injector import ExampleInjector, VocabularyInjector
-from .parser import RubricLikertScale
+from .parser import RubricLikertScale, RubricPairwiseLikertScale
 
 class Rubric(BaseModel, ABC):
     """
@@ -100,6 +100,8 @@ class PairwiseRubric(SynthesisRubric):
     Base class for pairwise (two-answer comparison) evaluation rubrics.
     Evaluates two answers (A and B) against a research question and set of papers.
     """
+    response_model: ClassVar[Type[BaseModel]] = RubricPairwiseLikertScale
+
     eval_type: str = "pairwise"
     answer_a: str
     answer_b: str

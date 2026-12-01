@@ -1,7 +1,7 @@
 import unittest
 from pydantic import ValidationError
 from yescieval import ExampleInjector, PairwiseRubric, PointwiseRubric, Rubric, VocabularyInjector
-from yescieval.base import RubricLikertScale
+from yescieval.base import RubricLikertScale, RubricPairwiseLikertScale
 from yescieval.base.rubric import SynthesisRubric
 from yescieval.rubric.pointwise.fidelity import Informativeness
 from yescieval.rubric.pointwise.depth import CausalReasoning
@@ -201,9 +201,13 @@ class TestRubricHierarchy(unittest.TestCase):
 class TestResponseModelContract(unittest.TestCase):
 
     def test_existing_rubrics_default_to_likert_scale(self):
-        for rubric_class in (Rubric, SynthesisRubric, PointwiseRubric, PairwiseRubric,
-                             Informativeness, CausalReasoning, MethodCoverage, MinimalRubric):
+        for rubric_class in (Rubric, SynthesisRubric, PointwiseRubric,
+                             Informativeness, CausalReasoning, MinimalRubric):
             self.assertIs(rubric_class.response_model, RubricLikertScale)
+
+    def test_pairwise_rubrics_default_to_pairwise_likert_scale(self):
+        for rubric_class in (PairwiseRubric, MethodCoverage):
+            self.assertIs(rubric_class.response_model, RubricPairwiseLikertScale)
 
     def test_instance_resolves_response_model(self):
         rubric = Informativeness(papers={"T": "A"}, question="q", answer="ans")

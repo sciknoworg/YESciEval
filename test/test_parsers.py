@@ -5,7 +5,8 @@ from typing import ClassVar, Literal
 from unittest.mock import MagicMock, patch
 from pydantic import BaseModel, ValidationError
 from yescieval import GPTParser, Parser, Rubric
-from yescieval.base import RubricLikertScale
+from yescieval.base import RubricLikertScale, RubricPairwiseLikertScale
+from yescieval.rubric.pairwise.breadth import MethodCoverage
 from yescieval.rubric.pointwise.fidelity import Informativeness
 
 
@@ -126,6 +127,16 @@ class TestGPTParser(unittest.TestCase):
         self.assertEqual(result, LabelResult(**self.label))
         self.assertEqual(self.request(parser)["functions"][0]["parameters"], LabelResult.model_json_schema())
         self.assertEqual(parser.client.chat.completions.create.call_count, 2)
+
+    def test_pairwise_rubric_selects_pairwise_model(self):
+        pairwise = {"ResponseA": {"rating": 4, "rationale": "Covers several methods."},
+                    "ResponseB": {"rating": 2, "rationale": "Covers one method."}}
+        rubric = MethodCoverage(papers={"A Study on AI": "This paper discusses AI."},
+                                question="q", answer_a="a", answer_b="b")
+        parser = make_parser(completion(pairwise))
+        self.assertEqual(parser.parse(self.raw_output, rubric=rubric), RubricPairwiseLikertScale(**pairwise))
+        self.assertEqual(self.request(parser)["functions"][0]["parameters"],
+                         RubricPairwiseLikertScale.model_json_schema())
 
     def test_rubric_rejection_fails_after_max_attempts(self):
         rejected = completion({**self.label, "label": "unclear"})
