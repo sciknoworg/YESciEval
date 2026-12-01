@@ -121,8 +121,9 @@ The output will be in the following format:
 
 .. note::
 
-    - The output format is the rubric's ``response_model``, ``RubricLikertScale`` by default. A rubric can set
-      another Pydantic model and add checks in ``validate_result()``.
+    - The output format is the rubric's ``response_model``, ``RubricLikertScale`` by default
+      (``RubricPairwiseLikertScale`` for pairwise rubrics). A rubric can set another Pydantic model and add checks
+      in ``validate_result()``.
     - Failed requests and invalid results can be retried by setting ``max_attempts`` above 1.
 
 This allows you to leverage the capabilities of OpenAI's GPT models for scientific text evaluation.
