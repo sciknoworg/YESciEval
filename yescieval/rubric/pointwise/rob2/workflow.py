@@ -18,8 +18,8 @@ from ....base import (
     RoB2SignalingResponse,
     RoB2SignalingResult,
 )
-from .d1_randomization import AllocationConcealment, BaselineDifferences, RandomSequence
-from .d2_deviations import (
+from .randomization import AllocationConcealment, BaselineDifferences, RandomSequence
+from .intervention_deviations import (
     AnalysisFailureImpact,
     AppropriateAnalysis,
     CareProviderAwareness,
@@ -28,20 +28,20 @@ from .d2_deviations import (
     ParticipantAwareness,
     TrialContextDeviations,
 )
-from .d3_missing_data import (
+from .missing_outcome_data import (
     EvidenceNoMissingDataBias,
     MissingnessCouldDepend,
     MissingnessLikelyDepended,
     OutcomeDataAvailability,
 )
-from .d4_measurement import (
+from .outcome_measurement import (
     AssessmentCouldBeInfluenced,
     AssessmentLikelyInfluenced,
     AssessorAwareness,
     MeasurementDifference,
     MeasurementMethod,
 )
-from .d5_reported_result import (
+from .reported_result_selection import (
     MultipleEligibleAnalyses,
     MultipleOutcomeMeasurements,
     PrespecifiedAnalysis,

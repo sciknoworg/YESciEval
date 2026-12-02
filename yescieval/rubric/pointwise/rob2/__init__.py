@@ -1,7 +1,7 @@
 """
 RoB 2 (22 August 2019, individually randomized parallel-group trials).
 
-The 22 signalling questions live in d1_randomization ... d5_reported_result;
+The 22 signalling questions live in randomization ... reported_result_selection;
 the data models and the parent rubric `RoB2Rubric` live in `yescieval.base`.
 Entry point: `RoB2AssessmentRunner().run(evaluation_input, judge)`.
 """
