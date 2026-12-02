@@ -28,6 +28,38 @@ from .workflow import (
     check_effect_of_interest,
     RoB2DomainRunner,
 )
+from .randomization import (
+    RandomSequence,
+    AllocationConcealment,
+    BaselineDifferences,
+)
+from .intervention_deviations import (
+    ParticipantAwareness,
+    CareProviderAwareness,
+    TrialContextDeviations,
+    DeviationOutcomeImpact,
+    DeviationBalance,
+    AppropriateAnalysis,
+    AnalysisFailureImpact,
+)
+from .missing_outcome_data import (
+    OutcomeDataAvailability,
+    EvidenceNoMissingDataBias,
+    MissingnessCouldDepend,
+    MissingnessLikelyDepended,
+)
+from .outcome_measurement import (
+    MeasurementMethod,
+    MeasurementDifference,
+    AssessorAwareness,
+    AssessmentCouldBeInfluenced,
+    AssessmentLikelyInfluenced,
+)
+from .reported_result_selection import (
+    PrespecifiedAnalysis,
+    MultipleOutcomeMeasurements,
+    MultipleEligibleAnalyses,
+)
 
 __all__ = [
     "DECISION_RULES",
@@ -45,4 +77,26 @@ __all__ = [
     "UnsupportedRoB2PathError",
     "check_effect_of_interest",
     "RoB2DomainRunner",
+    "RandomSequence",
+    "AllocationConcealment",
+    "BaselineDifferences",
+    "ParticipantAwareness",
+    "CareProviderAwareness",
+    "TrialContextDeviations",
+    "DeviationOutcomeImpact",
+    "DeviationBalance",
+    "AppropriateAnalysis",
+    "AnalysisFailureImpact",
+    "OutcomeDataAvailability",
+    "EvidenceNoMissingDataBias",
+    "MissingnessCouldDepend",
+    "MissingnessLikelyDepended",
+    "MeasurementMethod",
+    "MeasurementDifference",
+    "AssessorAwareness",
+    "AssessmentCouldBeInfluenced",
+    "AssessmentLikelyInfluenced",
+    "PrespecifiedAnalysis",
+    "MultipleOutcomeMeasurements",
+    "MultipleEligibleAnalyses",
 ]
