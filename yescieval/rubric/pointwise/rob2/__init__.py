@@ -25,6 +25,7 @@ from .workflow import (
     ApplicabilityRule,
     RoB2DomainWorkflow,
     UnsupportedRoB2PathError,
+    RoB2QuestionError,
     check_effect_of_interest,
     RoB2DomainRunner,
 )
@@ -75,6 +76,7 @@ __all__ = [
     "RoB2DomainWorkflow",
     "RoB2OverallRule",
     "UnsupportedRoB2PathError",
+    "RoB2QuestionError",
     "check_effect_of_interest",
     "RoB2DomainRunner",
     "RandomSequence",

@@ -52,6 +52,10 @@ class UnsupportedRoB2PathError(ValueError):
     """The requested RoB 2 path has not been implemented."""
 
 
+class RoB2QuestionError(RuntimeError):
+    """Judging one RoB 2 signalling question failed; the original error is the cause."""
+
+
 class AnswerCondition(BaseModel):
     """An earlier signalling answer belongs to an explicitly listed set."""
 
@@ -253,6 +257,9 @@ class RoB2DomainRunner:
                 )
                 continue
             rubric = criterion(evaluation_input=evaluation_input, prior_results=dict(results))
-            output = judge.judge(rubric, max_new_tokens=self.max_new_tokens)
+            try:
+                output = judge.judge(rubric, max_new_tokens=self.max_new_tokens)
+            except Exception as e:
+                raise RoB2QuestionError(f"RoB 2 question {rubric_id} failed: {type(e).__name__}: {e}") from e
             results[rubric_id] = self._to_result(output, rubric)
         return results
