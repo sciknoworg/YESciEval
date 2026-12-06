@@ -5,9 +5,7 @@ https://drive.google.com/file/d/19R9savfPdCHC8XLz2iiMvL_71lPJERWK/view
 Question wording follows the tool. Guidance is the official RoB 2 text, transcribed from the reference files.
 """
 
-from pydantic import Field
-
-from .....base import RoB2Rubric, RoB2SignalingResponse
+from .....base import RoB2Rubric
 
 
 class MultipleOutcomeMeasurements(RoB2Rubric):
@@ -61,13 +59,4 @@ class MultipleOutcomeMeasurements(RoB2Rubric):
         "Analysis intentions are not available, or the analysis intentions are "
         "not reported in sufficient detail to enable an assessment, and there is "
         "more than one way in which the outcome domain could have been measured."
-    )
-    allowed_responses: set[RoB2SignalingResponse] = Field(
-        default_factory=lambda: {
-            RoB2SignalingResponse("Y"),
-            RoB2SignalingResponse("PY"),
-            RoB2SignalingResponse("PN"),
-            RoB2SignalingResponse("N"),
-            RoB2SignalingResponse("NI"),
-        }
     )

@@ -1,5 +1,6 @@
 from .rubric import Rubric, PointwiseRubric, PairwiseRubric
 from .rob2 import (
+    ANSWERABLE_RESPONSES,
     EvidenceDocument,
     EvidenceSpan,
     RoB2DomainResult,
@@ -28,6 +29,7 @@ __all__ = [
     "EvidenceSpan",
     "RoB2EvaluationInput",
     "RoB2SignalingResponse",
+    "ANSWERABLE_RESPONSES",
     "RoB2SignalingResult",
     "RoB2Judgment",
     "RoB2DomainResult",

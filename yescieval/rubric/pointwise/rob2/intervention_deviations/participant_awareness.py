@@ -5,9 +5,7 @@ https://drive.google.com/file/d/19R9savfPdCHC8XLz2iiMvL_71lPJERWK/view
 Question wording follows the tool. Guidance is the official RoB 2 text, transcribed from the reference files.
 """
 
-from pydantic import Field
-
-from .....base import RoB2Rubric, RoB2SignalingResponse
+from .....base import RoB2Rubric
 
 
 class ParticipantAwareness(RoB2Rubric):
@@ -27,13 +25,4 @@ class ParticipantAwareness(RoB2Rubric):
         "participants experienced side effects or toxicities that they knew to be"
         " specific to one of the interventions, answer this question ‘Yes’ or "
         "‘Probably yes’."
-    )
-    allowed_responses: set[RoB2SignalingResponse] = Field(
-        default_factory=lambda: {
-            RoB2SignalingResponse("Y"),
-            RoB2SignalingResponse("PY"),
-            RoB2SignalingResponse("PN"),
-            RoB2SignalingResponse("N"),
-            RoB2SignalingResponse("NI"),
-        }
     )

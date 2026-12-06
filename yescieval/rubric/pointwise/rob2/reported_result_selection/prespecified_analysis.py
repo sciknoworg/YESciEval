@@ -5,9 +5,7 @@ https://drive.google.com/file/d/19R9savfPdCHC8XLz2iiMvL_71lPJERWK/view
 Question wording follows the tool. Guidance is the official RoB 2 text, transcribed from the reference files.
 """
 
-from pydantic import Field
-
-from .....base import RoB2Rubric, RoB2SignalingResponse
+from .....base import RoB2Rubric
 
 
 class PrespecifiedAnalysis(RoB2Rubric):
@@ -28,13 +26,4 @@ class PrespecifiedAnalysis(RoB2Rubric):
         "were available, or that were clearly unrelated to the results (e.g. due "
         "to a broken machine making data collection impossible) do not raise "
         "concerns about bias in selection of the reported result."
-    )
-    allowed_responses: set[RoB2SignalingResponse] = Field(
-        default_factory=lambda: {
-            RoB2SignalingResponse("Y"),
-            RoB2SignalingResponse("PY"),
-            RoB2SignalingResponse("PN"),
-            RoB2SignalingResponse("N"),
-            RoB2SignalingResponse("NI"),
-        }
     )

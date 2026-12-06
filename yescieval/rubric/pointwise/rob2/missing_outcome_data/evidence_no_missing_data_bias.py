@@ -5,9 +5,9 @@ https://drive.google.com/file/d/19R9savfPdCHC8XLz2iiMvL_71lPJERWK/view
 Question wording follows the tool. Guidance is the official RoB 2 text, transcribed from the reference files.
 """
 
-from pydantic import Field
+from typing import FrozenSet
 
-from .....base import RoB2Rubric, RoB2SignalingResponse
+from .....base import ANSWERABLE_RESPONSES, RoB2Rubric, RoB2SignalingResponse
 
 
 class EvidenceNoMissingDataBias(RoB2Rubric):
@@ -29,11 +29,4 @@ class EvidenceNoMissingDataBias(RoB2Rubric):
         " multiple imputation based only on intervention group, should not be "
         "assumed to correct for bias due to missing outcome data."
     )
-    allowed_responses: set[RoB2SignalingResponse] = Field(
-        default_factory=lambda: {
-            RoB2SignalingResponse("Y"),
-            RoB2SignalingResponse("PY"),
-            RoB2SignalingResponse("PN"),
-            RoB2SignalingResponse("N"),
-        }
-    )
+    allowed_responses: FrozenSet[RoB2SignalingResponse] = ANSWERABLE_RESPONSES - {RoB2SignalingResponse.NI}

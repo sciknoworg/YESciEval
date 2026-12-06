@@ -5,9 +5,7 @@ https://drive.google.com/file/d/19R9savfPdCHC8XLz2iiMvL_71lPJERWK/view
 Question wording follows the tool. Guidance is the official RoB 2 text, transcribed from the reference files.
 """
 
-from pydantic import Field
-
-from .....base import RoB2Rubric, RoB2SignalingResponse
+from .....base import RoB2Rubric
 
 
 class MissingnessCouldDepend(RoB2Rubric):
@@ -30,13 +28,4 @@ class MissingnessCouldDepend(RoB2Rubric):
         " having missing outcome data, even though some of their follow up is "
         "included in the analysis. Note that such participants may be shown as "
         "included in analyses in CONSORT flow diagrams."
-    )
-    allowed_responses: set[RoB2SignalingResponse] = Field(
-        default_factory=lambda: {
-            RoB2SignalingResponse("Y"),
-            RoB2SignalingResponse("PY"),
-            RoB2SignalingResponse("PN"),
-            RoB2SignalingResponse("N"),
-            RoB2SignalingResponse("NI"),
-        }
     )

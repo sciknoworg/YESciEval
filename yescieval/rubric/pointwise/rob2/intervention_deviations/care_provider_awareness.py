@@ -5,9 +5,7 @@ https://drive.google.com/file/d/19R9savfPdCHC8XLz2iiMvL_71lPJERWK/view
 Question wording follows the tool. Guidance is the official RoB 2 text, transcribed from the reference files.
 """
 
-from pydantic import Field
-
-from .....base import RoB2Rubric, RoB2SignalingResponse
+from .....base import RoB2Rubric
 
 
 class CareProviderAwareness(RoB2Rubric):
@@ -27,13 +25,4 @@ class CareProviderAwareness(RoB2Rubric):
         "or ‘Probably yes’. If randomized allocation was not concealed, then it "
         "is likely that carers and people delivering the interventions were aware"
         " of participants' assigned intervention during the trial."
-    )
-    allowed_responses: set[RoB2SignalingResponse] = Field(
-        default_factory=lambda: {
-            RoB2SignalingResponse("Y"),
-            RoB2SignalingResponse("PY"),
-            RoB2SignalingResponse("PN"),
-            RoB2SignalingResponse("N"),
-            RoB2SignalingResponse("NI"),
-        }
     )

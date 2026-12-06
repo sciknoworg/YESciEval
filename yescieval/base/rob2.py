@@ -10,7 +10,7 @@ trial result; the workflow, decision rules and overall rule live in
 import json
 import re
 from enum import Enum
-from typing import Annotated, ClassVar, Dict, List, Literal, Optional, Set, Type
+from typing import Annotated, ClassVar, Dict, FrozenSet, List, Literal, Optional, Type
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.json_schema import SkipJsonSchema, WithJsonSchema
@@ -92,6 +92,11 @@ class RoB2SignalingResponse(str, Enum):
 
 # Answers a judge may give. NA is left out of the JSON schema sent to the model.
 _ANSWERABLE = [response.value for response in RoB2SignalingResponse if response != RoB2SignalingResponse.NA]
+
+# Default answers of a signalling question: every answer except NA.
+ANSWERABLE_RESPONSES: FrozenSet[RoB2SignalingResponse] = frozenset(
+    response for response in RoB2SignalingResponse if response != RoB2SignalingResponse.NA
+)
 
 
 # Docstrings of the two models below become descriptions in the JSON schema sent to the judge,
@@ -289,9 +294,9 @@ class RoB2Rubric(Rubric):
     """
     One RoB 2 signalling question about one result of a parallel-group trial.
 
-    Subclasses (one per question) set `rubric_id`, `rob2_domain_id`, `name`, `question`,
-    `guidance` and `allowed_responses`. The caller supplies `evaluation_input` and,
-    where relevant, the `prior_results` of earlier questions in the same domain.
+    Subclasses (one per question) set `rubric_id`, `rob2_domain_id`, `name`, `question` and
+    `guidance`; `allowed_responses` defaults to every answer except NA. The caller supplies
+    `evaluation_input` and, where relevant, the `prior_results` of earlier questions in the same domain.
     """
 
     response_model: ClassVar[Type[BaseModel]] = RoB2SignalingResult
@@ -303,7 +308,7 @@ class RoB2Rubric(Rubric):
     rob2_domain_id: str
     question: str
     guidance: str
-    allowed_responses: Set[RoB2SignalingResponse]
+    allowed_responses: FrozenSet[RoB2SignalingResponse] = ANSWERABLE_RESPONSES
     system_prompt_template: str = ROB2_SYSTEM_PROMPT
     user_prompt_template: str = ROB2_USER_PROMPT
 
