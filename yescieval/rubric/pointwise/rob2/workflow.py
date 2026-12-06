@@ -4,6 +4,9 @@ Ordered RoB 2 signalling workflows with explicit, deterministic skip rules.
 Routing follows the 22 August 2019 parallel-group tool, including the Domain 2
 assignment-to-intervention path. Whether a question is asked is decided here,
 not by a judge; skipped questions get an NA result written by the workflow.
+
+This module holds the engine; each domain's workflow (question order and skip
+rules) lives in its own directory (e.g. `randomization/workflow.py`).
 """
 
 from typing import Any, Dict, List, Literal, Mapping, Optional, Set, Tuple, Type
@@ -17,34 +20,6 @@ from ....base import (
     RoB2Rubric,
     RoB2SignalingResponse,
     RoB2SignalingResult,
-)
-from .randomization import AllocationConcealment, BaselineDifferences, RandomSequence
-from .intervention_deviations import (
-    AnalysisFailureImpact,
-    AppropriateAnalysis,
-    CareProviderAwareness,
-    DeviationBalance,
-    DeviationOutcomeImpact,
-    ParticipantAwareness,
-    TrialContextDeviations,
-)
-from .missing_outcome_data import (
-    EvidenceNoMissingDataBias,
-    MissingnessCouldDepend,
-    MissingnessLikelyDepended,
-    OutcomeDataAvailability,
-)
-from .outcome_measurement import (
-    AssessmentCouldBeInfluenced,
-    AssessmentLikelyInfluenced,
-    AssessorAwareness,
-    MeasurementDifference,
-    MeasurementMethod,
-)
-from .reported_result_selection import (
-    MultipleEligibleAnalyses,
-    MultipleOutcomeMeasurements,
-    PrespecifiedAnalysis,
 )
 
 
@@ -122,69 +97,6 @@ def _when(*rubric_ids: str, responses: Set[str], mode: Literal["any", "all"] = "
         mode=mode,
         conditions=[AnswerCondition(rubric_id=rubric_id, responses=responses) for rubric_id in rubric_ids],
     )
-
-
-DEFAULT_WORKFLOWS: Dict[str, RoB2DomainWorkflow] = {
-    "D1": RoB2DomainWorkflow(
-        domain_id="D1",
-        ordered_rubrics=(RandomSequence, AllocationConcealment, BaselineDifferences),
-    ),
-    "D2": RoB2DomainWorkflow(
-        domain_id="D2",
-        ordered_rubrics=(
-            ParticipantAwareness,
-            CareProviderAwareness,
-            TrialContextDeviations,
-            DeviationOutcomeImpact,
-            DeviationBalance,
-            AppropriateAnalysis,
-            AnalysisFailureImpact,
-        ),
-        applicability={
-            "2.3": _when("2.1", "2.2", responses={"Y", "PY", "NI"}),
-            "2.4": _when("2.3", responses={"Y", "PY"}),
-            "2.5": _when("2.4", responses={"Y", "PY", "NI"}),
-            "2.7": _when("2.6", responses={"N", "PN", "NI"}),
-        },
-    ),
-    "D3": RoB2DomainWorkflow(
-        domain_id="D3",
-        ordered_rubrics=(
-            OutcomeDataAvailability,
-            EvidenceNoMissingDataBias,
-            MissingnessCouldDepend,
-            MissingnessLikelyDepended,
-        ),
-        applicability={
-            "3.2": _when("3.1", responses={"N", "PN", "NI"}),
-            "3.3": _when("3.2", responses={"N", "PN"}),
-            "3.4": _when("3.3", responses={"Y", "PY", "NI"}),
-        },
-    ),
-    "D4": RoB2DomainWorkflow(
-        domain_id="D4",
-        ordered_rubrics=(
-            MeasurementMethod,
-            MeasurementDifference,
-            AssessorAwareness,
-            AssessmentCouldBeInfluenced,
-            AssessmentLikelyInfluenced,
-        ),
-        applicability={
-            "4.3": _when("4.1", "4.2", responses={"N", "PN", "NI"}, mode="all"),
-            "4.4": _when("4.3", responses={"Y", "PY", "NI"}),
-            "4.5": _when("4.4", responses={"Y", "PY", "NI"}),
-        },
-    ),
-    "D5": RoB2DomainWorkflow(
-        domain_id="D5",
-        ordered_rubrics=(
-            PrespecifiedAnalysis,
-            MultipleOutcomeMeasurements,
-            MultipleEligibleAnalyses,
-        ),
-    ),
-}
 
 
 def check_effect_of_interest(evaluation_input: RoB2EvaluationInput) -> None:

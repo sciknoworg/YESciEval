@@ -13,6 +13,7 @@ from .aggregation import RoB2OverallRule
 from .decision_rules import RoB2DecisionRule
 from .domains import (
     DECISION_RULES,
+    DEFAULT_WORKFLOWS,
     D1DecisionRule,
     D2DecisionRule,
     D3DecisionRule,
@@ -21,7 +22,6 @@ from .domains import (
 )
 from .runner import RoB2AssessmentRunner
 from .workflow import (
-    DEFAULT_WORKFLOWS,
     AnswerCondition,
     ApplicabilityRule,
     RoB2DomainWorkflow,
