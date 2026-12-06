@@ -4,7 +4,7 @@ from typing import Optional
 
 from ....base import Judge, Parser, RoB2DomainResult, RoB2EvaluationInput, RoB2OverallResult
 from .aggregation import RoB2OverallRule
-from .decision_rules import DECISION_RULES
+from .domains import DECISION_RULES
 from .workflow import DEFAULT_WORKFLOWS, RoB2DomainRunner, check_effect_of_interest
 
 

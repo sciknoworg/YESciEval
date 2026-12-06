@@ -10,7 +10,8 @@ Entry point: `RoB2AssessmentRunner().run(evaluation_input, judge)`.
 # TODO(rob2): docs (docs/source/rubrics.rst, README)
 
 from .aggregation import RoB2OverallRule
-from .decision_rules import (
+from .decision_rules import RoB2DecisionRule
+from .domains import (
     DECISION_RULES,
     D1DecisionRule,
     D2DecisionRule,
@@ -72,6 +73,7 @@ __all__ = [
     "D3DecisionRule",
     "D4DecisionRule",
     "D5DecisionRule",
+    "RoB2DecisionRule",
     "RoB2AssessmentRunner",
     "RoB2DomainWorkflow",
     "RoB2OverallRule",
