@@ -2,15 +2,21 @@ import unittest
 from typing import Literal, Tuple, Type
 from unittest.mock import MagicMock
 from pydantic import ValidationError
-from yescieval.base import (ApplicabilityRule, EvidenceDocument, RoB2DomainWorkflow, RoB2EvaluationInput,
-                            RoB2Rubric, RoB2SignalingResponse, RoB2SignalingResult)
+from yescieval.base import (NO_RESPONSES, YES_RESPONSES, ApplicabilityRule, EvidenceDocument, RoB2DecisionRule,
+                            RoB2DomainWorkflow, RoB2EvaluationInput, RoB2Judgment, RoB2Rubric,
+                            RoB2SignalingResponse, RoB2SignalingResult)
 from yescieval.rubric.pointwise.rob2 import DEFAULT_WORKFLOWS, RoB2DomainRunner, RoB2QuestionError
 from yescieval.rubric.pointwise.rob2.randomization import AllocationConcealment, RandomSequence
+from yescieval.rubric.pointwise.rob2.randomization.decision_rule import D1DecisionRule
 from yescieval.rubric.pointwise.rob2.randomization.workflow import D1Workflow
 from yescieval.rubric.pointwise.rob2.intervention_deviations import ParticipantAwareness
+from yescieval.rubric.pointwise.rob2.intervention_deviations.decision_rule import D2DecisionRule
 from yescieval.rubric.pointwise.rob2.intervention_deviations.workflow import D2Workflow
+from yescieval.rubric.pointwise.rob2.missing_outcome_data.decision_rule import D3DecisionRule
 from yescieval.rubric.pointwise.rob2.missing_outcome_data.workflow import D3Workflow
+from yescieval.rubric.pointwise.rob2.outcome_measurement.decision_rule import D4DecisionRule
 from yescieval.rubric.pointwise.rob2.outcome_measurement.workflow import D4Workflow
+from yescieval.rubric.pointwise.rob2.reported_result_selection.decision_rule import D5DecisionRule
 from yescieval.rubric.pointwise.rob2.reported_result_selection.workflow import D5Workflow
 
 # domain -> (question order, {question: (mode, [(prerequisite question, responses that activate it)])})
@@ -36,8 +42,102 @@ EXPECTED_WORKFLOWS = {
 }
 
 
+# rule -> one case per branch of the rule: (answers to <n>.1, <n>.2, ... in order, expected judgment)
+EXPECTED_JUDGMENTS = {
+    D1DecisionRule: [
+        ("Y N N", "high"),                # allocation not concealed
+        ("Y NI Y", "high"),               # no information on concealment, baseline imbalance
+        ("Y NI N", "some_concerns"),      # no information on concealment, no imbalance
+        ("N Y N", "some_concerns"),       # concealed, sequence not random
+        ("Y Y PY", "some_concerns"),      # concealed, baseline imbalance
+        ("Y PY NI", "low"),
+    ],
+    D2DecisionRule: [
+        ("N N NA NA NA Y NA", "low"),               # nobody aware, appropriate analysis
+        ("Y PY PN NA NA Y NA", "low"),              # aware, no deviations
+        ("Y Y NI NA NA Y NA", "some_concerns"),     # no information on deviations
+        ("Y Y Y PN NA Y NA", "some_concerns"),      # deviations did not affect the outcome
+        ("Y Y Y Y PY Y NA", "some_concerns"),       # deviations balanced between groups
+        ("Y Y Y Y N Y NA", "high"),                 # deviations affected the outcome and were not balanced
+        ("N N NA NA NA N PN", "some_concerns"),     # inappropriate analysis without substantial impact
+        ("N N NA NA NA N Y", "high"),               # inappropriate analysis with substantial impact
+        ("N N NA NA NA NI NI", "high"),
+        ("Y Y Y Y N N N", "high"),                  # the worse of the two parts
+    ],
+    D3DecisionRule: [
+        ("Y NA NA NA", "low"),                      # data available for nearly all participants
+        ("N Y NA NA", "low"),                       # evidence that the result was not biased
+        ("N N N NA", "low"),                        # missingness could not depend on the true value
+        ("N N Y N", "some_concerns"),
+        ("N N Y Y", "high"),
+        ("N N NI NI", "high"),
+    ],
+    D4DecisionRule: [
+        ("Y N NA NA NA", "high"),                   # inappropriate measurement method
+        ("N Y NA NA NA", "high"),                   # measurement could have differed between groups
+        ("N N N NA NA", "low"),                     # assessors not aware
+        ("N NI N NA NA", "some_concerns"),          # assessors not aware, no information on 4.2
+        ("N N Y N NA", "low"),                      # assessment could not be influenced
+        ("N NI Y PN NA", "some_concerns"),
+        ("N N Y Y N", "some_concerns"),             # influence possible but not likely
+        ("N N Y Y Y", "high"),
+        ("N N NI NI NI", "high"),
+    ],
+    D5DecisionRule: [
+        ("Y Y N", "high"),                          # selected from multiple outcome measurements
+        ("Y N PY", "high"),                         # selected from multiple analyses
+        ("Y N N", "low"),
+        ("PY PN PN", "low"),
+        ("N N N", "some_concerns"),                 # analysis not prespecified
+        ("Y NI N", "some_concerns"),
+        ("Y N NI", "some_concerns"),
+    ],
+}
+
+
 def answer(response: str) -> RoB2SignalingResult:
     return RoB2SignalingResult(response=response, rationale="r", evidence=[])
+
+
+def answers(domain_id: str, responses: str) -> dict:
+    """Results of one domain, e.g. answers("D3", "N Y NA NA") -> {"3.1": N, "3.2": Y, "3.3": NA, "3.4": NA}."""
+    return {f"{domain_id[1:]}.{index}": answer(response) for index, response in enumerate(responses.split(), start=1)}
+
+
+class TestRoB2DecisionRules(unittest.TestCase):
+
+    def test_rules_follow_the_parent_contract(self):
+        for index, rule in enumerate(EXPECTED_JUDGMENTS, start=1):
+            with self.subTest(rule=rule.__name__):
+                self.assertTrue(issubclass(rule, RoB2DecisionRule))
+                self.assertEqual(rule.domain_id, f"D{index}")
+
+    def test_suggested_judgments(self):
+        for rule, cases in EXPECTED_JUDGMENTS.items():
+            for responses, expected in cases:
+                with self.subTest(rule=rule.__name__, responses=responses):
+                    judgment = rule.evaluate(answers(rule.domain_id, responses))
+                    self.assertIsInstance(judgment, RoB2Judgment)
+                    self.assertEqual(judgment.value, expected)
+
+    def test_parent_rule_is_not_implemented(self):
+        with self.assertRaises(NotImplementedError):
+            RoB2DecisionRule.evaluate({})
+
+    def test_responses_are_returned_in_question_order(self):
+        results = {"3.2": answer("Y"), "3.1": answer("N"), "3.4": answer("NA"), "3.3": answer("PN")}
+        self.assertEqual(
+            RoB2DecisionRule.responses("D3", 4, results),
+            (RoB2SignalingResponse.N, RoB2SignalingResponse.Y, RoB2SignalingResponse.PN, RoB2SignalingResponse.NA),
+        )
+
+    def test_responses_require_every_question_of_the_domain(self):
+        with self.assertRaises(KeyError):
+            RoB2DecisionRule.responses("D3", 4, answers("D3", "N Y"))
+
+    def test_yes_and_no_response_groups(self):
+        self.assertEqual(YES_RESPONSES, {RoB2SignalingResponse.Y, RoB2SignalingResponse.PY})
+        self.assertEqual(NO_RESPONSES, {RoB2SignalingResponse.N, RoB2SignalingResponse.PN})
 
 
 class TestRoB2DomainWorkflows(unittest.TestCase):

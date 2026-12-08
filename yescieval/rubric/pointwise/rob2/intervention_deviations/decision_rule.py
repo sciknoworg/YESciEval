@@ -2,8 +2,17 @@
 
 from typing import Mapping
 
-from .....base import RoB2Judgment, RoB2SignalingResult
-from ..decision_rules import _HIGH, _LOW, _NI, _NO, _SEVERITY, _SOME, _YES, _responses, RoB2DecisionRule
+from .....base import (
+    NO_RESPONSES,
+    YES_RESPONSES,
+    RoB2DecisionRule,
+    RoB2Judgment,
+    RoB2SignalingResponse,
+    RoB2SignalingResult,
+)
+
+# Order of the judgments, to pick the worse of two.
+_SEVERITY = {RoB2Judgment.LOW: 0, RoB2Judgment.SOME_CONCERNS: 1, RoB2Judgment.HIGH: 2}
 
 
 class D2DecisionRule(RoB2DecisionRule):
@@ -14,18 +23,20 @@ class D2DecisionRule(RoB2DecisionRule):
     @staticmethod
     def evaluate(results: Mapping[str, RoB2SignalingResult]) -> RoB2Judgment:
         """Return the suggested D2 judgment (worse of the deviations part and the analysis part)."""
-        participants, personnel, deviations, outcome, balanced, analysis, impact = _responses("D2", 7, results)
-        if participants in _NO and personnel in _NO or deviations in _NO:
-            deviations_judgment = _LOW
-        elif deviations == _NI or outcome in _NO or balanced in _YES:
-            deviations_judgment = _SOME
+        participants, personnel, deviations, outcome, balanced, analysis, impact = RoB2DecisionRule.responses(
+            "D2", 7, results
+        )
+        if participants in NO_RESPONSES and personnel in NO_RESPONSES or deviations in NO_RESPONSES:
+            deviations_judgment = RoB2Judgment.LOW
+        elif deviations == RoB2SignalingResponse.NI or outcome in NO_RESPONSES or balanced in YES_RESPONSES:
+            deviations_judgment = RoB2Judgment.SOME_CONCERNS
         else:
-            deviations_judgment = _HIGH
+            deviations_judgment = RoB2Judgment.HIGH
 
-        if analysis in _YES:
-            analysis_judgment = _LOW
-        elif impact in _NO:
-            analysis_judgment = _SOME
+        if analysis in YES_RESPONSES:
+            analysis_judgment = RoB2Judgment.LOW
+        elif impact in NO_RESPONSES:
+            analysis_judgment = RoB2Judgment.SOME_CONCERNS
         else:
-            analysis_judgment = _HIGH
+            analysis_judgment = RoB2Judgment.HIGH
         return max((deviations_judgment, analysis_judgment), key=_SEVERITY.__getitem__)

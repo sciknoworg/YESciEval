@@ -2,8 +2,9 @@
 RoB 2 (22 August 2019, individually randomized parallel-group trials).
 
 The 22 signalling questions live in randomization ... reported_result_selection;
-the data models, the parent rubric `RoB2Rubric` and the workflow parent
-`RoB2DomainWorkflow` live in `yescieval.base`.
+the data models, the parent rubric `RoB2Rubric`, the workflow parent
+`RoB2DomainWorkflow` and the decision-rule parent `RoB2DecisionRule` live in
+`yescieval.base`.
 Entry point: `RoB2AssessmentRunner().run(evaluation_input, judge)`.
 """
 
@@ -11,7 +12,6 @@ Entry point: `RoB2AssessmentRunner().run(evaluation_input, judge)`.
 # TODO(rob2): docs (docs/source/rubrics.rst, README)
 
 from .aggregation import RoB2OverallRule
-from .decision_rules import RoB2DecisionRule
 from .domains import (
     DECISION_RULES,
     DEFAULT_WORKFLOWS,
@@ -69,7 +69,6 @@ __all__ = [
     "D3DecisionRule",
     "D4DecisionRule",
     "D5DecisionRule",
-    "RoB2DecisionRule",
     "RoB2AssessmentRunner",
     "RoB2OverallRule",
     "UnsupportedRoB2PathError",

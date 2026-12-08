@@ -1,10 +1,11 @@
 """
-RoB 2 data models, the parent rubric for its signalling questions and the parent of its domain workflows.
+RoB 2 data models and the parents of its signalling questions, domain workflows and domain decision rules.
 
 Covers the 22 August 2019 RoB 2 tool for individually randomized,
 parallel-group trials. One `RoB2Rubric` asks one signalling question about one
-trial result; `RoB2DomainWorkflow` is the parent of the five domain workflows.
-The domain workflows, decision rules, overall rule and runner live in
+trial result; `RoB2DomainWorkflow` and `RoB2DecisionRule` are the parents of the
+five domain workflows and the five domain decision rules.
+The domain workflows, domain decision rules, overall rule and runner live in
 `yescieval.rubric.pointwise.rob2`.
 """
 
@@ -98,6 +99,10 @@ _ANSWERABLE = [response.value for response in RoB2SignalingResponse if response 
 ANSWERABLE_RESPONSES: FrozenSet[RoB2SignalingResponse] = frozenset(
     response for response in RoB2SignalingResponse if response != RoB2SignalingResponse.NA
 )
+
+# Answer groups used by the domain decision rules: Y and PY count as "yes", N and PN as "no".
+YES_RESPONSES: FrozenSet[RoB2SignalingResponse] = frozenset((RoB2SignalingResponse.Y, RoB2SignalingResponse.PY))
+NO_RESPONSES: FrozenSet[RoB2SignalingResponse] = frozenset((RoB2SignalingResponse.N, RoB2SignalingResponse.PN))
 
 
 # Docstrings of the two models below become descriptions in the JSON schema sent to the judge,
@@ -471,3 +476,37 @@ class RoB2DomainWorkflow(BaseModel):
         if set(self.applicability) - seen:
             raise ValueError("Applicability contains unknown rubric IDs")
         return self
+
+
+# ---------------------------------------------------------------------------
+# Domain decision rule: suggested judgment from the signalling answers
+# ---------------------------------------------------------------------------
+
+class RoB2DecisionRule:
+    """
+    Parent of the five RoB 2 domain decision rules.
+
+    Each subclass sets `domain_id` and implements `evaluate`, which returns the suggested
+    judgment of its domain from that domain's signalling results.
+
+    The rules are deterministic. They encode the published decision logic of the official
+    22 August 2019 guidance for individually randomized, parallel-group trials (Tables 3/4, 6,
+    10, 12 and 14 and Figures 1, 2, 4, 5, 7), not clinical interpretation of trial evidence:
+    https://drive.google.com/file/d/19R9savfPdCHC8XLz2iiMvL_71lPJERWK/view
+    Human overrides belong in the assessment record, never in a decision rule.
+    """
+
+    domain_id: str
+
+    @staticmethod
+    def responses(domain_id: str,
+                  count: int,
+                  results: Mapping[str, RoB2SignalingResult]) -> Tuple[RoB2SignalingResponse, ...]:
+        """Responses to questions <n>.1 ... <n>.<count> of a domain, in order (NA for skipped questions)."""
+        number = domain_id[1:]
+        return tuple(results[f"{number}.{index}"].response for index in range(1, count + 1))
+
+    @staticmethod
+    def evaluate(results: Mapping[str, RoB2SignalingResult]) -> RoB2Judgment:
+        """Return the suggested judgment of this domain."""
+        raise NotImplementedError

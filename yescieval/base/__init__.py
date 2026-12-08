@@ -1,10 +1,13 @@
 from .rubric import Rubric, PointwiseRubric, PairwiseRubric
 from .rob2 import (
     ANSWERABLE_RESPONSES,
+    NO_RESPONSES,
+    YES_RESPONSES,
     AnswerCondition,
     ApplicabilityRule,
     EvidenceDocument,
     EvidenceSpan,
+    RoB2DecisionRule,
     RoB2DomainResult,
     RoB2DomainWorkflow,
     RoB2EvaluationInput,
@@ -40,4 +43,7 @@ __all__ = [
     "AnswerCondition",
     "ApplicabilityRule",
     "RoB2DomainWorkflow",
+    "RoB2DecisionRule",
+    "YES_RESPONSES",
+    "NO_RESPONSES",
 ]
