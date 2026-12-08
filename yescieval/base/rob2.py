@@ -1,16 +1,17 @@
 """
-RoB 2 data models and the parent rubric for its signalling questions.
+RoB 2 data models, the parent rubric for its signalling questions and the parent of its domain workflows.
 
 Covers the 22 August 2019 RoB 2 tool for individually randomized,
 parallel-group trials. One `RoB2Rubric` asks one signalling question about one
-trial result; the workflow, decision rules and overall rule live in
+trial result; `RoB2DomainWorkflow` is the parent of the five domain workflows.
+The domain workflows, decision rules, overall rule and runner live in
 `yescieval.rubric.pointwise.rob2`.
 """
 
 import json
 import re
 from enum import Enum
-from typing import Annotated, ClassVar, Dict, FrozenSet, List, Literal, Optional, Type
+from typing import Annotated, ClassVar, Dict, FrozenSet, List, Literal, Mapping, Optional, Set, Tuple, Type
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.json_schema import SkipJsonSchema, WithJsonSchema
@@ -394,3 +395,79 @@ class RoB2Rubric(Rubric):
                 f"Response {result.response.value} for {self.rubric_id} requires at least one evidence entry"
             )
         return result.model_copy(update={"rubric_id": self.rubric_id})
+
+
+# ---------------------------------------------------------------------------
+# Domain workflow: ordered questions and skip rules
+# ---------------------------------------------------------------------------
+
+class AnswerCondition(BaseModel):
+    """An earlier signalling answer belongs to an explicitly listed set."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    rubric_id: str = Field(min_length=1)
+    responses: Set[RoB2SignalingResponse] = Field(min_length=1)
+
+
+class ApplicabilityRule(BaseModel):
+    """Combine earlier answers with an explicit any/all condition."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    mode: Literal["any", "all"]
+    conditions: List[AnswerCondition] = Field(min_length=1)
+
+    @classmethod
+    def when(cls, *rubric_ids: str, responses: Set[str], mode: Literal["any", "all"] = "any") -> "ApplicabilityRule":
+        """Build the rule: ask when any (or all) of the answers to `rubric_ids` are among `responses`."""
+        return cls(
+            mode=mode,
+            conditions=[AnswerCondition(rubric_id=rubric_id, responses=responses) for rubric_id in rubric_ids],
+        )
+
+    def applies(self, prior_results: Mapping[str, RoB2SignalingResult]) -> bool:
+        """Return True if the question must be asked, given the earlier answers in its domain."""
+        matches = []
+        for condition in self.conditions:
+            if condition.rubric_id not in prior_results:
+                raise ValueError(f"Missing prerequisite answer: {condition.rubric_id}")
+            matches.append(prior_results[condition.rubric_id].response in condition.responses)
+        return any(matches) if self.mode == "any" else all(matches)
+
+
+class RoB2DomainWorkflow(BaseModel):
+    """
+    Parent of the five RoB 2 domain workflows: a domain's ordered questions and their dependencies on earlier answers.
+
+    Each subclass (one per domain) sets `domain_id`, `ordered_rubrics` and, where questions can be
+    skipped, `applicability`. Whether a question is asked is decided by these rules, not by a judge.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    domain_id: Literal["D1", "D2", "D3", "D4", "D5"]
+    ordered_rubrics: Tuple[Type[RoB2Rubric], ...] = Field(min_length=1)
+    applicability: Dict[str, ApplicabilityRule] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_dependencies(self) -> "RoB2DomainWorkflow":
+        """Check the workflow definition: not empty, unique IDs, one domain, rules only on earlier questions."""
+        if not self.ordered_rubrics:
+            raise ValueError("Workflow must contain at least one rubric")
+        seen = set()
+        for criterion in self.ordered_rubrics:
+            rubric_id = criterion.model_fields["rubric_id"].default
+            if not isinstance(rubric_id, str) or not rubric_id.strip():
+                raise ValueError("Workflow rubrics must declare a nonblank rubric ID")
+            if rubric_id in seen:
+                raise ValueError(f"Duplicate workflow rubric ID: {rubric_id}")
+            if criterion.model_fields["rob2_domain_id"].default != self.domain_id:
+                raise ValueError(f"Rubric {rubric_id} belongs to a different domain")
+            rule = self.applicability.get(rubric_id)
+            if rule is not None and not {c.rubric_id for c in rule.conditions} <= seen:
+                raise ValueError(f"Applicability for {rubric_id} references missing or future prerequisites")
+            seen.add(rubric_id)
+        if set(self.applicability) - seen:
+            raise ValueError("Applicability contains unknown rubric IDs")
+        return self

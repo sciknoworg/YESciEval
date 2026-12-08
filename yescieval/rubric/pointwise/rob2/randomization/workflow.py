@@ -1,9 +1,15 @@
 """RoB 2 D1 workflow (22 August 2019): question order and skip rules."""
 
-from ..workflow import RoB2DomainWorkflow
-from . import AllocationConcealment, BaselineDifferences, RandomSequence
+from typing import Literal, Tuple, Type
 
-D1_WORKFLOW = RoB2DomainWorkflow(
-    domain_id="D1",
-    ordered_rubrics=(RandomSequence, AllocationConcealment, BaselineDifferences),
-)
+from .....base import RoB2DomainWorkflow, RoB2Rubric
+from .random_sequence import RandomSequence
+from .allocation_concealment import AllocationConcealment
+from .baseline_differences import BaselineDifferences
+
+
+class D1Workflow(RoB2DomainWorkflow):
+    """Randomization: questions 1.1 to 1.3 are always asked."""
+
+    domain_id: Literal["D1"] = "D1"
+    ordered_rubrics: Tuple[Type[RoB2Rubric], ...] = (RandomSequence, AllocationConcealment, BaselineDifferences)
