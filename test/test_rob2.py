@@ -6,18 +6,23 @@ from yescieval.base import (NO_RESPONSES, YES_RESPONSES, ApplicabilityRule, Evid
                             RoB2DomainWorkflow, RoB2EvaluationInput, RoB2Judgment, RoB2Rubric,
                             RoB2SignalingResponse, RoB2SignalingResult)
 from yescieval.rubric.pointwise.rob2 import DEFAULT_WORKFLOWS, RoB2DomainRunner, RoB2QuestionError
-from yescieval.rubric.pointwise.rob2.randomization import AllocationConcealment, RandomSequence
-from yescieval.rubric.pointwise.rob2.randomization.decision_rule import D1DecisionRule
-from yescieval.rubric.pointwise.rob2.randomization.workflow import D1Workflow
-from yescieval.rubric.pointwise.rob2.intervention_deviations import ParticipantAwareness
-from yescieval.rubric.pointwise.rob2.intervention_deviations.decision_rule import D2DecisionRule
-from yescieval.rubric.pointwise.rob2.intervention_deviations.workflow import D2Workflow
-from yescieval.rubric.pointwise.rob2.missing_outcome_data.decision_rule import D3DecisionRule
-from yescieval.rubric.pointwise.rob2.missing_outcome_data.workflow import D3Workflow
-from yescieval.rubric.pointwise.rob2.outcome_measurement.decision_rule import D4DecisionRule
-from yescieval.rubric.pointwise.rob2.outcome_measurement.workflow import D4Workflow
-from yescieval.rubric.pointwise.rob2.reported_result_selection.decision_rule import D5DecisionRule
-from yescieval.rubric.pointwise.rob2.reported_result_selection.workflow import D5Workflow
+from yescieval.rubric.pointwise.rob2 import (intervention_deviations, missing_outcome_data, outcome_measurement,
+                                             randomization, reported_result_selection)
+from yescieval.rubric.pointwise.rob2.randomization import (AllocationConcealment, D1DecisionRule, D1Workflow,
+                                                           RandomSequence)
+from yescieval.rubric.pointwise.rob2.intervention_deviations import D2DecisionRule, D2Workflow, ParticipantAwareness
+from yescieval.rubric.pointwise.rob2.missing_outcome_data import D3DecisionRule, D3Workflow
+from yescieval.rubric.pointwise.rob2.outcome_measurement import D4DecisionRule, D4Workflow
+from yescieval.rubric.pointwise.rob2.reported_result_selection import D5DecisionRule, D5Workflow
+
+# domain -> (domain package, number of signalling questions)
+DOMAIN_PACKAGES = {
+    "D1": (randomization, 3),
+    "D2": (intervention_deviations, 7),
+    "D3": (missing_outcome_data, 4),
+    "D4": (outcome_measurement, 5),
+    "D5": (reported_result_selection, 3),
+}
 
 # domain -> (question order, {question: (mode, [(prerequisite question, responses that activate it)])})
 EXPECTED_WORKFLOWS = {
@@ -102,6 +107,21 @@ def answer(response: str) -> RoB2SignalingResult:
 def answers(domain_id: str, responses: str) -> dict:
     """Results of one domain, e.g. answers("D3", "N Y NA NA") -> {"3.1": N, "3.2": Y, "3.3": NA, "3.4": NA}."""
     return {f"{domain_id[1:]}.{index}": answer(response) for index, response in enumerate(responses.split(), start=1)}
+
+
+class TestRoB2DomainPackages(unittest.TestCase):
+
+    def test_each_domain_package_exports_its_questions_workflow_and_decision_rule(self):
+        for domain_id, (package, question_count) in DOMAIN_PACKAGES.items():
+            with self.subTest(domain=domain_id):
+                exported = {name: getattr(package, name) for name in package.__all__}
+                workflow = exported.pop(f"{domain_id}Workflow")
+                rule = exported.pop(f"{domain_id}DecisionRule")
+                self.assertTrue(issubclass(workflow, RoB2DomainWorkflow))
+                self.assertTrue(issubclass(rule, RoB2DecisionRule))
+                self.assertEqual(rule.domain_id, domain_id)
+                self.assertEqual(len(exported), question_count)
+                self.assertEqual(set(exported.values()), set(workflow().ordered_rubrics))
 
 
 class TestRoB2DecisionRules(unittest.TestCase):
