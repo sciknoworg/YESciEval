@@ -1,9 +1,9 @@
 """
 RoB 2 (22 August 2019, individually randomized parallel-group trials).
 
-The 22 signalling questions live in randomization ... reported_result_selection;
-the data models, the parent rubric `RoB2Rubric`, the workflow parent
-`RoB2DomainWorkflow` and the decision-rule parent `RoB2DecisionRule` live in
+Each domain package (randomization ... reported_result_selection) exports its
+signalling questions, its workflow and its decision rule. The data models and the
+parents `RoB2Rubric`, `RoB2DomainWorkflow` and `RoB2DecisionRule` live in
 `yescieval.base`.
 Entry point: `RoB2AssessmentRunner().run(evaluation_input, judge)`.
 """
@@ -11,90 +11,22 @@ Entry point: `RoB2AssessmentRunner().run(evaluation_input, judge)`.
 # TODO(rob2): tests for models, prompts, workflow, decision rules and runner
 # TODO(rob2): docs (docs/source/rubrics.rst, README)
 
-from .aggregation import RoB2OverallRule
-from .domains import (
-    DECISION_RULES,
-    DEFAULT_WORKFLOWS,
-    D1DecisionRule,
-    D2DecisionRule,
-    D3DecisionRule,
-    D4DecisionRule,
-    D5DecisionRule,
-)
-from .runner import RoB2AssessmentRunner
-from .workflow import (
-    UnsupportedRoB2PathError,
-    RoB2QuestionError,
-    check_effect_of_interest,
+from .runner import (
+    DOMAIN_COMPONENTS,
+    RoB2AssessmentRunner,
     RoB2DomainRunner,
-)
-from .randomization import (
-    RandomSequence,
-    AllocationConcealment,
-    BaselineDifferences,
-)
-from .intervention_deviations import (
-    ParticipantAwareness,
-    CareProviderAwareness,
-    TrialContextDeviations,
-    DeviationOutcomeImpact,
-    DeviationBalance,
-    AppropriateAnalysis,
-    AnalysisFailureImpact,
-)
-from .missing_outcome_data import (
-    OutcomeDataAvailability,
-    EvidenceNoMissingDataBias,
-    MissingnessCouldDepend,
-    MissingnessLikelyDepended,
-)
-from .outcome_measurement import (
-    MeasurementMethod,
-    MeasurementDifference,
-    AssessorAwareness,
-    AssessmentCouldBeInfluenced,
-    AssessmentLikelyInfluenced,
-)
-from .reported_result_selection import (
-    PrespecifiedAnalysis,
-    MultipleOutcomeMeasurements,
-    MultipleEligibleAnalyses,
+    RoB2OverallRule,
+    RoB2QuestionError,
+    UnsupportedRoB2PathError,
+    check_effect_of_interest,
 )
 
 __all__ = [
-    "DECISION_RULES",
-    "DEFAULT_WORKFLOWS",
-    "D1DecisionRule",
-    "D2DecisionRule",
-    "D3DecisionRule",
-    "D4DecisionRule",
-    "D5DecisionRule",
+    "DOMAIN_COMPONENTS",
     "RoB2AssessmentRunner",
-    "RoB2OverallRule",
-    "UnsupportedRoB2PathError",
-    "RoB2QuestionError",
-    "check_effect_of_interest",
     "RoB2DomainRunner",
-    "RandomSequence",
-    "AllocationConcealment",
-    "BaselineDifferences",
-    "ParticipantAwareness",
-    "CareProviderAwareness",
-    "TrialContextDeviations",
-    "DeviationOutcomeImpact",
-    "DeviationBalance",
-    "AppropriateAnalysis",
-    "AnalysisFailureImpact",
-    "OutcomeDataAvailability",
-    "EvidenceNoMissingDataBias",
-    "MissingnessCouldDepend",
-    "MissingnessLikelyDepended",
-    "MeasurementMethod",
-    "MeasurementDifference",
-    "AssessorAwareness",
-    "AssessmentCouldBeInfluenced",
-    "AssessmentLikelyInfluenced",
-    "PrespecifiedAnalysis",
-    "MultipleOutcomeMeasurements",
-    "MultipleEligibleAnalyses",
+    "RoB2OverallRule",
+    "RoB2QuestionError",
+    "UnsupportedRoB2PathError",
+    "check_effect_of_interest",
 ]

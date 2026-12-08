@@ -3,9 +3,10 @@ from typing import Literal, Tuple, Type
 from unittest.mock import MagicMock
 from pydantic import ValidationError
 from yescieval.base import (NO_RESPONSES, YES_RESPONSES, ApplicabilityRule, EvidenceDocument, RoB2DecisionRule,
-                            RoB2DomainWorkflow, RoB2EvaluationInput, RoB2Judgment, RoB2Rubric,
+                            RoB2DomainWorkflow, RoB2EvaluationInput, RoB2Judgment, RoB2OverallResult, RoB2Rubric,
                             RoB2SignalingResponse, RoB2SignalingResult)
-from yescieval.rubric.pointwise.rob2 import DEFAULT_WORKFLOWS, RoB2DomainRunner, RoB2QuestionError
+from yescieval.rubric.pointwise.rob2 import (DOMAIN_COMPONENTS, RoB2AssessmentRunner, RoB2DomainRunner,
+                                             RoB2QuestionError)
 from yescieval.rubric.pointwise.rob2 import (intervention_deviations, missing_outcome_data, outcome_measurement,
                                              randomization, reported_result_selection)
 from yescieval.rubric.pointwise.rob2.randomization import (AllocationConcealment, D1DecisionRule, D1Workflow,
@@ -98,6 +99,26 @@ EXPECTED_JUDGMENTS = {
         ("Y N NI", "some_concerns"),
     ],
 }
+
+# One complete assessment: the answer a judge gives to each question it is asked.
+# The questions not listed (2.3, 2.4, 2.5, 2.7, 4.4, 4.5) must be skipped by the workflows.
+ASSESSMENT_ANSWERS = {
+    "1.1": "Y", "1.2": "Y", "1.3": "N",
+    "2.1": "N", "2.2": "N", "2.6": "Y",
+    "3.1": "N", "3.2": "PN", "3.3": "PY", "3.4": "PN",
+    "4.1": "N", "4.2": "N", "4.3": "N",
+    "5.1": "Y", "5.2": "N", "5.3": "NI",
+}
+ASSESSMENT_SKIPPED = ["2.3", "2.4", "2.5", "2.7", "4.4", "4.5"]
+ASSESSMENT_JUDGMENTS = {"D1": "low", "D2": "low", "D3": "some_concerns", "D4": "low", "D5": "some_concerns"}
+
+
+def make_input(**fields) -> RoB2EvaluationInput:
+    return RoB2EvaluationInput(
+        study_id="trial", target_outcome="pain", intervention="drug A", comparator="placebo",
+        evidence_documents=[EvidenceDocument(document_id="report", document_type="primary_report",
+                                             content="Participants were randomized.")],
+        **fields)
 
 
 def answer(response: str) -> RoB2SignalingResult:
@@ -261,17 +282,64 @@ class TestApplicabilityRule(unittest.TestCase):
 class TestRoB2DomainRunner(unittest.TestCase):
 
     def test_judge_error_names_the_question(self):
-        evaluation_input = RoB2EvaluationInput(
-            study_id="trial", target_outcome="pain", intervention="drug A", comparator="placebo",
-            evidence_documents=[EvidenceDocument(document_id="report", document_type="primary_report",
-                                                 content="Participants were randomized.")])
         original = ValueError("invalid answer")
         judge = MagicMock()
         judge.judge.side_effect = original
         with self.assertRaises(RoB2QuestionError) as context:
-            RoB2DomainRunner().run(DEFAULT_WORKFLOWS["D1"], evaluation_input, judge)
+            RoB2DomainRunner().run(D1Workflow(), make_input(), judge)
         self.assertIn("1.1", str(context.exception))
         self.assertIs(context.exception.__cause__, original)
+
+
+class TestRoB2DomainComponents(unittest.TestCase):
+
+    def test_registry_pairs_each_workflow_with_the_rule_of_its_domain_in_order(self):
+        self.assertEqual([workflow.domain_id for workflow, _ in DOMAIN_COMPONENTS], ["D1", "D2", "D3", "D4", "D5"])
+        for workflow, rule in DOMAIN_COMPONENTS:
+            with self.subTest(domain=workflow.domain_id):
+                self.assertIsInstance(workflow, RoB2DomainWorkflow)
+                self.assertTrue(issubclass(rule, RoB2DecisionRule))
+                self.assertEqual(rule.domain_id, workflow.domain_id)
+        self.assertEqual(
+            [(type(workflow), rule) for workflow, rule in DOMAIN_COMPONENTS],
+            [(D1Workflow, D1DecisionRule), (D2Workflow, D2DecisionRule), (D3Workflow, D3DecisionRule),
+             (D4Workflow, D4DecisionRule), (D5Workflow, D5DecisionRule)],
+        )
+
+
+class TestRoB2AssessmentRunner(unittest.TestCase):
+
+    def test_complete_assessment_with_a_fake_judge(self):
+        asked = []
+
+        def fake_judge(rubric, max_new_tokens):
+            asked.append(rubric.rubric_id)
+            return answer(ASSESSMENT_ANSWERS[rubric.rubric_id])
+
+        judge = MagicMock()
+        judge.judge.side_effect = fake_judge
+        result = RoB2AssessmentRunner().run(make_input(effect_of_interest="assignment"), judge)
+
+        self.assertIsInstance(result, RoB2OverallResult)
+        # Only the applicable questions reach the judge, in workflow order.
+        self.assertEqual(asked, list(ASSESSMENT_ANSWERS))
+        self.assertEqual(list(result.domains), ["D1", "D2", "D3", "D4", "D5"])
+        responses = {
+            rubric_id: signaling_result.response.value
+            for domain in result.domains.values()
+            for rubric_id, signaling_result in domain.signaling_results.items()
+        }
+        # Every one of the 22 questions has a result; the skipped ones are NA.
+        self.assertEqual(responses, {**ASSESSMENT_ANSWERS, **dict.fromkeys(ASSESSMENT_SKIPPED, "NA")})
+        for rubric_id in ASSESSMENT_SKIPPED:
+            skipped = result.domains[f"D{rubric_id[0]}"].signaling_results[rubric_id]
+            self.assertEqual(skipped.rubric_id, rubric_id)
+            self.assertEqual(skipped.evidence, [])
+        self.assertEqual(
+            {domain_id: domain.suggested_judgment.value for domain_id, domain in result.domains.items()},
+            ASSESSMENT_JUDGMENTS,
+        )
+        self.assertEqual(result.suggested_judgment, RoB2Judgment.SOME_CONCERNS)
 
 
 if __name__ == "__main__":
