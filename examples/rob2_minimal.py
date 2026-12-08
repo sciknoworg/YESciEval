@@ -10,6 +10,11 @@ pipeline: 22 signalling-question rubrics -> judge -> five domain judgments ->
 overall judgment. `FakeJudge` answers from a fixed table; it does not read the
 documents and does not assess clinical evidence.
 
+The last line assesses Domain 1 alone, to show the parts the full assessment is
+built from: each domain package exports its signalling questions, its workflow
+(`D1Workflow`: question order and skip rules) and its decision rule
+(`D1DecisionRule`); `RoB2DomainRunner` asks the questions of one workflow.
+
 To use a real model instead, pass a GPTCustomAutoJudge (no other change):
 
     import os
@@ -22,7 +27,8 @@ To use a real model instead, pass a GPTCustomAutoJudge (no other change):
 """
 
 from yescieval.base import EvidenceDocument, Judge, RoB2EvaluationInput, RoB2OverallResult, RoB2Rubric
-from yescieval.rubric.pointwise.rob2 import RoB2AssessmentRunner
+from yescieval.rubric.pointwise.rob2 import RoB2AssessmentRunner, RoB2DomainRunner
+from yescieval.rubric.pointwise.rob2.randomization import D1DecisionRule, D1Workflow
 
 REPORT = """Fictional trial of drug A versus placebo for chronic knee pain.
 Participants were randomized 1:1 using a computer-generated random sequence.
@@ -118,3 +124,6 @@ if __name__ == "__main__":
     print_summary(result)
     print()
     print(result.model_dump_json(indent=2))
+    print()
+    results = RoB2DomainRunner().run(D1Workflow(), make_input(), FakeJudge())
+    print("Domain 1 alone:", D1DecisionRule.evaluate(results).value)
