@@ -11,14 +11,13 @@ from .....base import (
     RoB2SignalingResult,
 )
 
-# Order of the judgments, to pick the worse of two.
-_SEVERITY = {RoB2Judgment.LOW: 0, RoB2Judgment.SOME_CONCERNS: 1, RoB2Judgment.HIGH: 2}
-
 
 class D2DecisionRule(RoB2DecisionRule):
     """Deviations, effect of assignment: official Table 6 (p. 32)."""
 
     domain_id = "D2"
+    # Order of the judgments, to pick the worse of two.
+    _SEVERITY = {RoB2Judgment.LOW: 0, RoB2Judgment.SOME_CONCERNS: 1, RoB2Judgment.HIGH: 2}
 
     @staticmethod
     def evaluate(results: Mapping[str, RoB2SignalingResult]) -> RoB2Judgment:
@@ -39,4 +38,4 @@ class D2DecisionRule(RoB2DecisionRule):
             analysis_judgment = RoB2Judgment.SOME_CONCERNS
         else:
             analysis_judgment = RoB2Judgment.HIGH
-        return max((deviations_judgment, analysis_judgment), key=_SEVERITY.__getitem__)
+        return max((deviations_judgment, analysis_judgment), key=D2DecisionRule._SEVERITY.__getitem__)
