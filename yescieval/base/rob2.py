@@ -21,64 +21,7 @@ from .rubric import Rubric
 
 
 # ---------------------------------------------------------------------------
-# Input
-# ---------------------------------------------------------------------------
-
-class EvidenceDocument(BaseModel):
-    """A document with a stable identifier and verbatim evidence text."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    document_id: str
-    document_type: Literal["primary_report", "supplement", "protocol", "registry", "sap", "other"]
-    content: str
-
-    @field_validator("document_id", "content")
-    @classmethod
-    def require_text(cls, value: str) -> str:
-        """Reject empty or whitespace-only identifiers and content."""
-        if not value.strip():
-            raise ValueError("Evidence identifiers and content must not be blank")
-        return value
-
-
-class RoB2EvaluationInput(BaseModel):
-    """
-    One trial result to assess, with its evidence documents.
-
-    `effect_of_interest` is optional here; the runner requires it before any judge call,
-    because Domain 2 depends on it.
-    """
-
-    model_config = ConfigDict(extra="forbid")
-
-    study_id: str
-    target_outcome: str
-    intervention: str
-    comparator: str
-    timepoint: Optional[str] = None
-    effect_of_interest: Optional[Literal["assignment", "adherence"]] = None
-    evidence_documents: List[EvidenceDocument] = Field(min_length=1)
-
-    @field_validator("study_id", "target_outcome", "intervention", "comparator")
-    @classmethod
-    def require_target_text(cls, value: str) -> str:
-        """Reject empty or whitespace-only target fields."""
-        if not value.strip():
-            raise ValueError("Target result fields must not be blank")
-        return value
-
-    @model_validator(mode="after")
-    def unique_documents(self) -> "RoB2EvaluationInput":
-        """Require unique document IDs so evidence references are unambiguous."""
-        identifiers = [document.document_id for document in self.evidence_documents]
-        if len(identifiers) != len(set(identifiers)):
-            raise ValueError("Evidence document IDs must be unique")
-        return self
-
-
-# ---------------------------------------------------------------------------
-# Signalling-question result (the rubric's response_model)
+# Enums (defined first: the constants and models below are built from them)
 # ---------------------------------------------------------------------------
 
 class RoB2SignalingResponse(str, Enum):
@@ -92,6 +35,18 @@ class RoB2SignalingResponse(str, Enum):
     NA = "NA"
 
 
+class RoB2Judgment(str, Enum):
+    """Risk-of-bias judgment for one domain or for the whole result."""
+
+    LOW = "low"
+    SOME_CONCERNS = "some_concerns"
+    HIGH = "high"
+
+
+# ---------------------------------------------------------------------------
+# Constants: answer groups and prompts
+# ---------------------------------------------------------------------------
+
 # Answers a judge may give. NA is left out of the JSON schema sent to the model.
 _ANSWERABLE = [response.value for response in RoB2SignalingResponse if response != RoB2SignalingResponse.NA]
 
@@ -103,86 +58,6 @@ ANSWERABLE_RESPONSES: FrozenSet[RoB2SignalingResponse] = frozenset(
 # Answer groups used by the domain decision rules: Y and PY count as "yes", N and PN as "no".
 YES_RESPONSES: FrozenSet[RoB2SignalingResponse] = frozenset((RoB2SignalingResponse.Y, RoB2SignalingResponse.PY))
 NO_RESPONSES: FrozenSet[RoB2SignalingResponse] = frozenset((RoB2SignalingResponse.N, RoB2SignalingResponse.PN))
-
-
-# Docstrings of the two models below become descriptions in the JSON schema sent to the judge,
-# so they are written for the judge. Quotes and document IDs are stored as returned.
-class EvidenceSpan(BaseModel):
-    """A verbatim quote from one evidence document."""
-
-    document_id: str
-    quoted_text: str
-
-
-class RoB2SignalingResult(BaseModel):
-    """The answer to one signalling question, with its rationale and evidence."""
-
-    # Not asked from the judge (left out of the JSON schema); set by RoB2Rubric.validate_result(),
-    # or by the workflow for skipped questions.
-    rubric_id: SkipJsonSchema[Optional[str]] = None
-    response: Annotated[RoB2SignalingResponse, WithJsonSchema({"type": "string", "enum": _ANSWERABLE})]
-    rationale: str
-    evidence: List[EvidenceSpan]
-
-
-# ---------------------------------------------------------------------------
-# Domain and overall result
-# ---------------------------------------------------------------------------
-
-class RoB2Judgment(str, Enum):
-    """Risk-of-bias judgment for one domain or for the whole result."""
-
-    LOW = "low"
-    SOME_CONCERNS = "some_concerns"
-    HIGH = "high"
-
-
-class JudgmentResult(BaseModel):
-    """Suggested judgment plus an optional, justified human override."""
-
-    suggested_judgment: RoB2Judgment
-    final_judgment: Optional[RoB2Judgment] = None
-    override_rationale: Optional[str] = None
-
-    @model_validator(mode="after")
-    def justify_override(self):
-        """Require a rationale when the final judgment differs from the suggested one."""
-        if (
-            self.final_judgment is not None
-            and self.final_judgment != self.suggested_judgment
-            and (not self.override_rationale or not self.override_rationale.strip())
-        ):
-            raise ValueError("A changed final judgment requires an override rationale")
-        return self
-
-
-class RoB2DomainResult(JudgmentResult):
-    """Domain judgment with all asked and skipped (NA) signalling results."""
-
-    # TODO(rob2): check that signaling_results keys match their rubric_id and domain
-    domain_id: Literal["D1", "D2", "D3", "D4", "D5"]
-    signaling_results: Dict[str, RoB2SignalingResult]
-
-
-class RoB2OverallResult(JudgmentResult):
-    """Complete assessment: the five domain results and the overall judgment."""
-
-    domains: Dict[str, RoB2DomainResult]
-
-    @model_validator(mode="after")
-    def complete_unique_domains(self):
-        """Require exactly the five domains D1-D5, each under its own key."""
-        if set(self.domains) != {"D1", "D2", "D3", "D4", "D5"}:
-            raise ValueError("Exactly the five domains D1-D5 are required")
-        for key, result in self.domains.items():
-            if key != result.domain_id:
-                raise ValueError("Domain mapping keys must match unique domain IDs")
-        return self
-
-
-# ---------------------------------------------------------------------------
-# Prompts
-# ---------------------------------------------------------------------------
 
 ROB2_SYSTEM_PROMPT = """<Context>
 Risk of Bias 2 (RoB 2, 22 August 2019 version for individually randomized
@@ -286,6 +161,10 @@ RESPONSE_OPTIONS: Dict[RoB2SignalingResponse, str] = {
 _COUNT_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five"}
 
 
+# ---------------------------------------------------------------------------
+# Functions
+# ---------------------------------------------------------------------------
+
 def fill_slots(template: str, values: Dict[str, str]) -> str:
     """Fill ``{name}`` slots in one pass; other braces and inserted text stay as-is."""
     pattern = re.compile(r"\{(" + "|".join(map(re.escape, values)) + r")\}")
@@ -293,7 +172,174 @@ def fill_slots(template: str, values: Dict[str, str]) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Parent rubric
+# Pydantic models: input
+# ---------------------------------------------------------------------------
+
+class EvidenceDocument(BaseModel):
+    """A document with a stable identifier and verbatim evidence text."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    document_id: str
+    document_type: Literal["primary_report", "supplement", "protocol", "registry", "sap", "other"]
+    content: str
+
+    @field_validator("document_id", "content")
+    @classmethod
+    def require_text(cls, value: str) -> str:
+        """Reject empty or whitespace-only identifiers and content."""
+        if not value.strip():
+            raise ValueError("Evidence identifiers and content must not be blank")
+        return value
+
+
+class RoB2EvaluationInput(BaseModel):
+    """
+    One trial result to assess, with its evidence documents.
+
+    `effect_of_interest` is optional here; the runner requires it before any judge call,
+    because Domain 2 depends on it.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    study_id: str
+    target_outcome: str
+    intervention: str
+    comparator: str
+    timepoint: Optional[str] = None
+    effect_of_interest: Optional[Literal["assignment", "adherence"]] = None
+    evidence_documents: List[EvidenceDocument] = Field(min_length=1)
+
+    @field_validator("study_id", "target_outcome", "intervention", "comparator")
+    @classmethod
+    def require_target_text(cls, value: str) -> str:
+        """Reject empty or whitespace-only target fields."""
+        if not value.strip():
+            raise ValueError("Target result fields must not be blank")
+        return value
+
+    @model_validator(mode="after")
+    def unique_documents(self) -> "RoB2EvaluationInput":
+        """Require unique document IDs so evidence references are unambiguous."""
+        identifiers = [document.document_id for document in self.evidence_documents]
+        if len(identifiers) != len(set(identifiers)):
+            raise ValueError("Evidence document IDs must be unique")
+        return self
+
+
+# ---------------------------------------------------------------------------
+# Pydantic models: signalling-question result (the rubric's response_model)
+# ---------------------------------------------------------------------------
+
+# Docstrings of the two models below become descriptions in the JSON schema sent to the judge,
+# so they are written for the judge. Quotes and document IDs are stored as returned.
+class EvidenceSpan(BaseModel):
+    """A verbatim quote from one evidence document."""
+
+    document_id: str
+    quoted_text: str
+
+
+class RoB2SignalingResult(BaseModel):
+    """The answer to one signalling question, with its rationale and evidence."""
+
+    # Not asked from the judge (left out of the JSON schema); set by RoB2Rubric.validate_result(),
+    # or by the workflow for skipped questions.
+    rubric_id: SkipJsonSchema[Optional[str]] = None
+    response: Annotated[RoB2SignalingResponse, WithJsonSchema({"type": "string", "enum": _ANSWERABLE})]
+    rationale: str
+    evidence: List[EvidenceSpan]
+
+
+# ---------------------------------------------------------------------------
+# Pydantic models: domain and overall result
+# ---------------------------------------------------------------------------
+
+class JudgmentResult(BaseModel):
+    """Suggested judgment plus an optional, justified human override."""
+
+    suggested_judgment: RoB2Judgment
+    final_judgment: Optional[RoB2Judgment] = None
+    override_rationale: Optional[str] = None
+
+    @model_validator(mode="after")
+    def justify_override(self):
+        """Require a rationale when the final judgment differs from the suggested one."""
+        if (
+            self.final_judgment is not None
+            and self.final_judgment != self.suggested_judgment
+            and (not self.override_rationale or not self.override_rationale.strip())
+        ):
+            raise ValueError("A changed final judgment requires an override rationale")
+        return self
+
+
+class RoB2DomainResult(JudgmentResult):
+    """Domain judgment with all asked and skipped (NA) signalling results."""
+
+    # TODO(rob2): check that signaling_results keys match their rubric_id and domain
+    domain_id: Literal["D1", "D2", "D3", "D4", "D5"]
+    signaling_results: Dict[str, RoB2SignalingResult]
+
+
+class RoB2OverallResult(JudgmentResult):
+    """Complete assessment: the five domain results and the overall judgment."""
+
+    domains: Dict[str, RoB2DomainResult]
+
+    @model_validator(mode="after")
+    def complete_unique_domains(self):
+        """Require exactly the five domains D1-D5, each under its own key."""
+        if set(self.domains) != {"D1", "D2", "D3", "D4", "D5"}:
+            raise ValueError("Exactly the five domains D1-D5 are required")
+        for key, result in self.domains.items():
+            if key != result.domain_id:
+                raise ValueError("Domain mapping keys must match unique domain IDs")
+        return self
+
+
+# ---------------------------------------------------------------------------
+# Helper classes: skip rules of a domain workflow
+# ---------------------------------------------------------------------------
+
+class AnswerCondition(BaseModel):
+    """An earlier signalling answer belongs to an explicitly listed set."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    rubric_id: str = Field(min_length=1)
+    responses: Set[RoB2SignalingResponse] = Field(min_length=1)
+
+
+class ApplicabilityRule(BaseModel):
+    """Combine earlier answers with an explicit any/all condition."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    mode: Literal["any", "all"]
+    conditions: List[AnswerCondition] = Field(min_length=1)
+
+    @classmethod
+    def when(cls, *rubric_ids: str, responses: Set[str], mode: Literal["any", "all"] = "any") -> "ApplicabilityRule":
+        """Build the rule: ask when any (or all) of the answers to `rubric_ids` are among `responses`."""
+        return cls(
+            mode=mode,
+            conditions=[AnswerCondition(rubric_id=rubric_id, responses=responses) for rubric_id in rubric_ids],
+        )
+
+    def applies(self, prior_results: Mapping[str, RoB2SignalingResult]) -> bool:
+        """Return True if the question must be asked, given the earlier answers in its domain."""
+        matches = []
+        for condition in self.conditions:
+            if condition.rubric_id not in prior_results:
+                raise ValueError(f"Missing prerequisite answer: {condition.rubric_id}")
+            matches.append(prior_results[condition.rubric_id].response in condition.responses)
+        return any(matches) if self.mode == "any" else all(matches)
+
+
+# ---------------------------------------------------------------------------
+# Main classes: parents of the signalling questions, domain workflows and decision rules
 # ---------------------------------------------------------------------------
 
 class RoB2Rubric(Rubric):
@@ -402,45 +448,6 @@ class RoB2Rubric(Rubric):
         return result.model_copy(update={"rubric_id": self.rubric_id})
 
 
-# ---------------------------------------------------------------------------
-# Domain workflow: ordered questions and skip rules
-# ---------------------------------------------------------------------------
-
-class AnswerCondition(BaseModel):
-    """An earlier signalling answer belongs to an explicitly listed set."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    rubric_id: str = Field(min_length=1)
-    responses: Set[RoB2SignalingResponse] = Field(min_length=1)
-
-
-class ApplicabilityRule(BaseModel):
-    """Combine earlier answers with an explicit any/all condition."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    mode: Literal["any", "all"]
-    conditions: List[AnswerCondition] = Field(min_length=1)
-
-    @classmethod
-    def when(cls, *rubric_ids: str, responses: Set[str], mode: Literal["any", "all"] = "any") -> "ApplicabilityRule":
-        """Build the rule: ask when any (or all) of the answers to `rubric_ids` are among `responses`."""
-        return cls(
-            mode=mode,
-            conditions=[AnswerCondition(rubric_id=rubric_id, responses=responses) for rubric_id in rubric_ids],
-        )
-
-    def applies(self, prior_results: Mapping[str, RoB2SignalingResult]) -> bool:
-        """Return True if the question must be asked, given the earlier answers in its domain."""
-        matches = []
-        for condition in self.conditions:
-            if condition.rubric_id not in prior_results:
-                raise ValueError(f"Missing prerequisite answer: {condition.rubric_id}")
-            matches.append(prior_results[condition.rubric_id].response in condition.responses)
-        return any(matches) if self.mode == "any" else all(matches)
-
-
 class RoB2DomainWorkflow(BaseModel):
     """
     Parent of the five RoB 2 domain workflows: a domain's ordered questions and their dependencies on earlier answers.
@@ -477,10 +484,6 @@ class RoB2DomainWorkflow(BaseModel):
             raise ValueError("Applicability contains unknown rubric IDs")
         return self
 
-
-# ---------------------------------------------------------------------------
-# Domain decision rule: suggested judgment from the signalling answers
-# ---------------------------------------------------------------------------
 
 class RoB2DecisionRule:
     """
