@@ -30,8 +30,6 @@ from .missing_outcome_data import D3DecisionRule, D3Workflow
 from .outcome_measurement import D4DecisionRule, D4Workflow
 from .reported_result_selection import D5DecisionRule, D5Workflow
 
-# The five RoB 2 domains in assessment order: each workflow with the decision rule of its domain.
-# The workflows are instantiated here, at import, so that an invalid definition fails before any judge call.
 DOMAIN_COMPONENTS = (
     (D1Workflow(), D1DecisionRule),
     (D2Workflow(), D2DecisionRule),

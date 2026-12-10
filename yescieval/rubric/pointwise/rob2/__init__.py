@@ -8,9 +8,6 @@ parents `RoB2Rubric`, `RoB2DomainWorkflow` and `RoB2DecisionRule` live in
 Entry point: `RoB2AssessmentRunner().run(evaluation_input, judge)`.
 """
 
-# TODO(rob2): tests for models, prompts, workflow, decision rules and runner
-# TODO(rob2): docs (docs/source/rubrics.rst, README)
-
 from .runner import (
     DOMAIN_COMPONENTS,
     RoB2AssessmentRunner,
