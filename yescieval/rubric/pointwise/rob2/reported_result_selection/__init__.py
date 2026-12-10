@@ -7,9 +7,9 @@ from .decision_rule import D5DecisionRule
 from .workflow import D5Workflow
 
 __all__ = [
-    "D5DecisionRule",
-    "D5Workflow",
     "MultipleEligibleAnalyses",
     "MultipleOutcomeMeasurements",
     "PrespecifiedAnalysis",
+    "D5DecisionRule",
+    "D5Workflow",
 ]

@@ -14,10 +14,10 @@ __all__ = [
     "AnalysisFailureImpact",
     "AppropriateAnalysis",
     "CareProviderAwareness",
-    "D2DecisionRule",
-    "D2Workflow",
     "DeviationBalance",
     "DeviationOutcomeImpact",
     "ParticipantAwareness",
     "TrialContextDeviations",
+    "D2DecisionRule",
+    "D2Workflow",
 ]

@@ -12,8 +12,8 @@ __all__ = [
     "AssessmentCouldBeInfluenced",
     "AssessmentLikelyInfluenced",
     "AssessorAwareness",
-    "D4DecisionRule",
-    "D4Workflow",
     "MeasurementDifference",
     "MeasurementMethod",
+    "D4DecisionRule",
+    "D4Workflow",
 ]

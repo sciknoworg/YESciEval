@@ -9,7 +9,7 @@ from .workflow import D1Workflow
 __all__ = [
     "AllocationConcealment",
     "BaselineDifferences",
+    "RandomSequence",
     "D1DecisionRule",
     "D1Workflow",
-    "RandomSequence",
 ]

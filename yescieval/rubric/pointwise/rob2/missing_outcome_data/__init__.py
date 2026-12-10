@@ -8,10 +8,10 @@ from .decision_rule import D3DecisionRule
 from .workflow import D3Workflow
 
 __all__ = [
-    "D3DecisionRule",
-    "D3Workflow",
     "EvidenceNoMissingDataBias",
     "MissingnessCouldDepend",
     "MissingnessLikelyDepended",
     "OutcomeDataAvailability",
+    "D3DecisionRule",
+    "D3Workflow",
 ]
