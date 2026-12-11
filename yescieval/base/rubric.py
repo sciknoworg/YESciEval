@@ -1,17 +1,23 @@
 from abc import ABC
 from pydantic import BaseModel
-from typing import Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Type
 from ..injector import ExampleInjector, VocabularyInjector
+from .parser import RubricLikertScale, RubricPairwiseLikertScale
 
 class Rubric(BaseModel, ABC):
     """
     Abstract base class for evaluation rubrics.
-    Subclasses must implement `verbalize`.
+
+    Holds only behavior shared by all evaluation tasks; task-specific inputs
+    are declared by subclasses. Subclasses must implement `verbalize_user_prompt`.
+
+    `response_model` declares the Pydantic model of one evaluation result;
+    subclasses with a different result format override it at class level.
     """
+    response_model: ClassVar[Type[BaseModel]] = RubricLikertScale
+
     system_prompt_template: str
     name: str = "Rubric"
-    papers: Dict[str, str]
-    question: str
     user_prompt_template: str
 
     domain: Optional[str] = None
@@ -21,14 +27,17 @@ class Rubric(BaseModel, ABC):
     model_config = {"arbitrary_types_allowed": True} # Not used in the class but unable to generate
                                                      # pydantic-core schema for vocab and example injectors
 
-    def render_papers(self) -> str:
-        paper_content = ""
-        for idx, (title, abstract) in enumerate(self.papers.items()):
-            paper_content += f"{idx + 1}. {title}\n\n{abstract}\n\n"
-        return paper_content
-
     def verbalize_user_prompt(self):
         raise NotImplementedError
+
+    def validate_result(self, result: BaseModel) -> BaseModel:
+        """
+        Apply rubric-specific checks to a result already validated against `response_model`.
+
+        The default accepts every result unchanged. Subclasses override this to reject
+        results that are valid for the schema but not for the rubric, by raising `ValueError`.
+        """
+        return result
 
     def verbalize_system_prompt(self):
         system_prompt_template = self.system_prompt_template
@@ -50,7 +59,22 @@ class Rubric(BaseModel, ABC):
         return message
 
 
-class PointwiseRubric(Rubric):
+class SynthesisRubric(Rubric):
+    """
+    Base class for scientific-synthesis rubrics.
+    Declares the research question and source papers shared by pointwise and pairwise rubrics.
+    """
+    papers: Dict[str, str]
+    question: str
+
+    def render_papers(self) -> str:
+        paper_content = ""
+        for idx, (title, abstract) in enumerate(self.papers.items()):
+            paper_content += f"{idx + 1}. {title}\n\n{abstract}\n\n"
+        return paper_content
+
+
+class PointwiseRubric(SynthesisRubric):
     """
     Base class for pointwise (single-answer) evaluation rubrics.
     Evaluates a single answer against a research question and set of papers.
@@ -71,11 +95,13 @@ class PointwiseRubric(Rubric):
         )
  
  
-class PairwiseRubric(Rubric):
+class PairwiseRubric(SynthesisRubric):
     """
     Base class for pairwise (two-answer comparison) evaluation rubrics.
     Evaluates two answers (A and B) against a research question and set of papers.
     """
+    response_model: ClassVar[Type[BaseModel]] = RubricPairwiseLikertScale
+
     eval_type: str = "pairwise"
     answer_a: str
     answer_b: str

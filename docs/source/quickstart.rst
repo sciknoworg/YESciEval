@@ -96,6 +96,13 @@ The output schema is as a following (if you do not prefer to use ``.model_dump()
 		'type': 'object'
 	}
 
+.. note::
+
+    - To parse another format, pass ``response_model=MyResultModel`` or ``rubric=rubric`` to ``parser.parse(...)``;
+      with a rubric, its ``response_model`` and ``validate_result()`` are used.
+    - Failed requests and invalid results can be retried by setting ``max_attempts`` above 1, e.g.
+      ``GPTParser(openai_key="your_openai_key", max_attempts=3)``. Defaults: ``max_attempts=1``, ``retry_delay=5`` seconds.
+
 
 .. hint:: Key Components
 
