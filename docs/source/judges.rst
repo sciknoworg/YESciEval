@@ -101,7 +101,8 @@ You can use it to evaluate a rubric by providing your OpenAI API key and specify
 .. code-block:: python
 
     # Initialize and load a custom model by specifying the GPT model ID
-    judge = GPTCustomAutoJudge()
+    # max_attempts and retry_delay (seconds) are optional; the values shown are the defaults
+    judge = GPTCustomAutoJudge(max_attempts=1, retry_delay=5)
     judge.from_pretrained(model_id="gpt-5.2", token=OPEN_AI_API_KEY)
 
     # Evaluate the rubric using the loaded model
@@ -117,5 +118,12 @@ The output will be in the following format:
      "rating": rating-value,
      "rationale": "rationale-text"
    }
+
+.. note::
+
+    - The output format is the rubric's ``response_model``, ``RubricLikertScale`` by default
+      (``RubricPairwiseLikertScale`` for pairwise rubrics). A rubric can set another Pydantic model and add checks
+      in ``validate_result()``.
+    - Failed requests and invalid results can be retried by setting ``max_attempts`` above 1.
 
 This allows you to leverage the capabilities of OpenAI's GPT models for scientific text evaluation.
