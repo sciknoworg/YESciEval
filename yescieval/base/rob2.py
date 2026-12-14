@@ -298,9 +298,19 @@ class JudgmentResult(BaseModel):
 class RoB2DomainResult(JudgmentResult):
     """Domain judgment with all asked and skipped (NA) signalling results."""
 
-    # TODO(rob2): check that signaling_results keys match their rubric_id and domain
     domain_id: Literal["D1", "D2", "D3", "D4", "D5"]
     signaling_results: Dict[str, RoB2SignalingResult]
+
+    @model_validator(mode="after")
+    def matching_signaling_results(self):
+        """Require every result under its own `rubric_id`, and only questions of this domain."""
+        number = self.domain_id[1:]
+        for key, result in self.signaling_results.items():
+            if key != result.rubric_id:
+                raise ValueError(f"Signaling result key {key} does not match its rubric_id {result.rubric_id}")
+            if key.split(".")[0] != number:
+                raise ValueError(f"Signaling result {key} does not belong to domain {self.domain_id}")
+        return self
 
 
 class RoB2OverallResult(JudgmentResult):

@@ -1,10 +1,10 @@
 import unittest
-from typing import Literal, Tuple, Type
+from typing import Literal, Optional, Tuple, Type
 from unittest.mock import MagicMock
 from pydantic import ValidationError
 from yescieval.base import (NO_RESPONSES, YES_RESPONSES, ApplicabilityRule, EvidenceDocument, RoB2DecisionRule,
-                            RoB2DomainWorkflow, RoB2EvaluationInput, RoB2Judgment, RoB2OverallResult, RoB2Rubric,
-                            RoB2SignalingResponse, RoB2SignalingResult)
+                            RoB2DomainResult, RoB2DomainWorkflow, RoB2EvaluationInput, RoB2Judgment,
+                            RoB2OverallResult, RoB2Rubric, RoB2SignalingResponse, RoB2SignalingResult)
 from yescieval.rubric.pointwise.rob2 import (DOMAIN_COMPONENTS, RoB2AssessmentRunner, RoB2DomainRunner,
                                              RoB2QuestionError)
 from yescieval.rubric.pointwise.rob2 import (intervention_deviations, missing_outcome_data, outcome_measurement,
@@ -121,8 +121,8 @@ def make_input(**fields) -> RoB2EvaluationInput:
         **fields)
 
 
-def answer(response: str) -> RoB2SignalingResult:
-    return RoB2SignalingResult(response=response, rationale="r", evidence=[])
+def answer(response: str, rubric_id: Optional[str] = None) -> RoB2SignalingResult:
+    return RoB2SignalingResult(rubric_id=rubric_id, response=response, rationale="r", evidence=[])
 
 
 def judged(response: str) -> RoB2SignalingResult:
@@ -327,6 +327,32 @@ class TestRoB2DomainRunner(unittest.TestCase):
         results = RoB2DomainRunner().run(D1Workflow(), make_input(),
                                          judge_answering({"1.1": answer("NI"), "1.2": "Y", "1.3": "N"}))
         self.assertEqual(results["1.1"].response, RoB2SignalingResponse.NI)
+
+
+class TestRoB2DomainResult(unittest.TestCase):
+    # Boxes 4 and 6 (pp. 17-18, 28-29): questions 1.1 to 1.3 belong to Domain 1, questions 2.1 to 2.7 to Domain 2.
+
+    def test_results_under_their_own_rubric_id_are_accepted(self):
+        results = {"1.1": answer("Y", "1.1"), "1.2": answer("Y", "1.2"), "1.3": answer("N", "1.3")}
+        result = RoB2DomainResult(domain_id="D1", signaling_results=results, suggested_judgment="low")
+        self.assertEqual(list(result.signaling_results), ["1.1", "1.2", "1.3"])
+
+    def test_key_that_differs_from_the_rubric_id_is_rejected(self):
+        with self.assertRaises(ValidationError) as context:
+            RoB2DomainResult(domain_id="D1", signaling_results={"1.1": answer("Y", "1.2")},
+                             suggested_judgment="low")
+        self.assertIn("Signaling result key 1.1 does not match its rubric_id 1.2", str(context.exception))
+
+    def test_result_without_rubric_id_is_rejected(self):
+        with self.assertRaises(ValidationError) as context:
+            RoB2DomainResult(domain_id="D1", signaling_results={"1.1": answer("Y")}, suggested_judgment="low")
+        self.assertIn("Signaling result key 1.1 does not match its rubric_id None", str(context.exception))
+
+    def test_question_of_another_domain_is_rejected(self):
+        with self.assertRaises(ValidationError) as context:
+            RoB2DomainResult(domain_id="D1", signaling_results={"2.1": answer("N", "2.1")},
+                             suggested_judgment="low")
+        self.assertIn("Signaling result 2.1 does not belong to domain D1", str(context.exception))
 
 
 class TestRoB2DomainComponents(unittest.TestCase):
