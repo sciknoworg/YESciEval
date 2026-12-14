@@ -75,9 +75,9 @@ class RoB2DomainRunner:
         self.max_new_tokens = max_new_tokens
 
     def _to_result(self, output: Any, rubric: RoB2Rubric) -> RoB2SignalingResult:
-        """Use a response-model instance as is; parse raw text with the parser."""
+        """Check a response-model instance with `rubric.validate_result()`; parse raw text with the parser."""
         if isinstance(output, rubric.response_model):
-            return output
+            return rubric.validate_result(output)
         if isinstance(output, str):
             if self.parser is None:
                 raise ValueError(
@@ -99,8 +99,9 @@ class RoB2DomainRunner:
 
         A question whose applicability rule does not hold is not asked; it gets an NA result.
         Each asked question receives the earlier results of its domain as `prior_results`.
-        A judge result that is already a `RoB2SignalingResult` (validated by the judge, see
-        `RoB2Rubric.response_model`) is used as returned; raw text is parsed with `parser`.
+        A judge result that is already a `RoB2SignalingResult` is checked with
+        `RoB2Rubric.validate_result()`, also when the judge has already done so; raw text is
+        parsed with `parser`, which applies the same check.
         """
         if workflow.domain_id == "D2":
             check_effect_of_interest(evaluation_input)

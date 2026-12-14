@@ -125,6 +125,23 @@ def answer(response: str) -> RoB2SignalingResult:
     return RoB2SignalingResult(response=response, rationale="r", evidence=[])
 
 
+def judged(response: str) -> RoB2SignalingResult:
+    """A judge's answer: one quote for every answer except NI, and no `rubric_id` (the runner sets it)."""
+    evidence = [] if response == "NI" else [{"document_id": "report", "quoted_text": "Participants were randomized."}]
+    return RoB2SignalingResult(response=response, rationale="r", evidence=evidence)
+
+
+def judge_answering(responses: dict) -> MagicMock:
+    """A judge that answers each question from `responses` (rubric_id -> answer or ready result)."""
+    def judge(rubric, max_new_tokens):
+        response = responses[rubric.rubric_id]
+        return judged(response) if isinstance(response, str) else response
+
+    mock = MagicMock()
+    mock.judge.side_effect = judge
+    return mock
+
+
 def answers(domain_id: str, responses: str) -> dict:
     """Results of one domain, e.g. answers("D3", "N Y NA NA") -> {"3.1": N, "3.2": Y, "3.3": NA, "3.4": NA}."""
     return {f"{domain_id[1:]}.{index}": answer(response) for index, response in enumerate(responses.split(), start=1)}
@@ -290,6 +307,27 @@ class TestRoB2DomainRunner(unittest.TestCase):
         self.assertIn("1.1", str(context.exception))
         self.assertIs(context.exception.__cause__, original)
 
+    def test_result_returned_as_a_model_gets_the_rubric_id_of_its_question(self):
+        results = RoB2DomainRunner().run(D1Workflow(), make_input(),
+                                         judge_answering({"1.1": "Y", "1.2": "Y", "1.3": "N"}))
+        self.assertEqual({key: result.rubric_id for key, result in results.items()},
+                         {"1.1": "1.1", "1.2": "1.2", "1.3": "1.3"})
+
+    def test_result_returned_as_a_model_is_checked_against_the_question(self):
+        # Box 8, p. 45: the response options of 3.2 are NA/Y/PY/PN/N. It is the only question without NI.
+        with self.assertRaises(ValueError) as context:
+            RoB2DomainRunner().run(D3Workflow(), make_input(), judge_answering({"3.1": "N", "3.2": "NI"}))
+        self.assertIn("Response NI is not allowed for 3.2", str(context.exception))
+
+    def test_result_returned_as_a_model_needs_evidence_unless_it_is_ni(self):
+        # Project rule (RoB2Rubric.validate_result), not an official RoB 2 rule.
+        with self.assertRaises(ValueError) as context:
+            RoB2DomainRunner().run(D1Workflow(), make_input(), judge_answering({"1.1": answer("Y")}))
+        self.assertIn("Response Y for 1.1 requires at least one evidence entry", str(context.exception))
+        results = RoB2DomainRunner().run(D1Workflow(), make_input(),
+                                         judge_answering({"1.1": answer("NI"), "1.2": "Y", "1.3": "N"}))
+        self.assertEqual(results["1.1"].response, RoB2SignalingResponse.NI)
+
 
 class TestRoB2DomainComponents(unittest.TestCase):
 
@@ -310,18 +348,12 @@ class TestRoB2DomainComponents(unittest.TestCase):
 class TestRoB2AssessmentRunner(unittest.TestCase):
 
     def test_complete_assessment_with_a_fake_judge(self):
-        asked = []
-
-        def fake_judge(rubric, max_new_tokens):
-            asked.append(rubric.rubric_id)
-            return answer(ASSESSMENT_ANSWERS[rubric.rubric_id])
-
-        judge = MagicMock()
-        judge.judge.side_effect = fake_judge
+        judge = judge_answering(ASSESSMENT_ANSWERS)
         result = RoB2AssessmentRunner().run(make_input(effect_of_interest="assignment"), judge)
 
         self.assertIsInstance(result, RoB2OverallResult)
         # Only the applicable questions reach the judge, in workflow order.
+        asked = [call.args[0].rubric_id for call in judge.judge.call_args_list]
         self.assertEqual(asked, list(ASSESSMENT_ANSWERS))
         self.assertEqual(list(result.domains), ["D1", "D2", "D3", "D4", "D5"])
         responses = {
