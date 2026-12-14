@@ -1,31 +1,34 @@
 """
-Minimal end-to-end RoB 2 assessment, without a model or API key.
+End-to-end RoB 2 assessment of one fictional trial result.
 
 Run from the repository root:
 
-    python -m examples.rob2_minimal
+    python -m examples.rob2_assessment
+    python -m examples.rob2_assessment --model gpt-4o-mini
 
-One fictional trial result with two evidence documents goes through the whole
-pipeline: 22 signalling-question rubrics -> judge -> five domain judgments ->
-overall judgment. `FakeJudge` answers from a fixed table; it does not read the
-documents and does not assess clinical evidence.
+One trial result with two evidence documents goes through the whole pipeline:
+22 signalling-question rubrics -> judge -> five domain judgments -> overall
+judgment.
+
+Without `--model` no API key is needed: `FakeJudge` answers from the fixed
+table `ANSWERS` and does not read the documents. The table shows how the
+pipeline works; it is not a reference assessment of the trial.
+
+With `--model` a `GPTCustomAutoJudge` asks the OpenAI model instead; nothing
+else changes. The API key is read from the environment variable OPENAI_API_KEY.
 
 The last line assesses Domain 1 alone, to show the parts the full assessment is
 built from: each domain package exports its signalling questions, its workflow
 (`D1Workflow`: question order and skip rules) and its decision rule
 (`D1DecisionRule`); `RoB2DomainRunner` asks the questions of one workflow.
-
-To use a real model instead, pass a GPTCustomAutoJudge (no other change):
-
-    import os
-    from yescieval import GPTCustomAutoJudge
-    from examples.rob2_minimal import make_input, run
-
-    judge = GPTCustomAutoJudge()  # defaults: max_attempts=1, retry_delay=5
-    judge.from_pretrained(model_id="gpt-4o-mini", token=os.environ["OPENAI_API_KEY"])
-    print(run(make_input(), judge).model_dump_json(indent=2))
+With `--model` this asks the model the Domain 1 questions a second time.
 """
 
+import argparse
+import os
+from typing import Optional
+
+from yescieval import GPTCustomAutoJudge
 from yescieval.base import EvidenceDocument, Judge, RoB2EvaluationInput, RoB2OverallResult, RoB2Rubric
 from yescieval.rubric.pointwise.rob2 import RoB2AssessmentRunner, RoB2DomainRunner
 from yescieval.rubric.pointwise.rob2.randomization import D1DecisionRule, D1Workflow
@@ -61,7 +64,7 @@ ANSWERS = {
     "3.1": ("N", "report", "Pain scores at 12 weeks were available for 182 of 200 participants (91%)."),
     "3.2": ("PN", "report", "no sensitivity analysis was reported"),
     "3.3": ("PY", "report", "The most common reason for dropout was lack of pain relief."),
-    "3.4": ("PN", "report", "Dropout rates and reasons for dropout were similar in both groups."),
+    "3.4": ("PY", "report", "The most common reason for dropout was lack of pain relief."),
     "4.1": ("N", "report", "Pain was measured with the validated WOMAC pain subscale."),
     "4.2": ("N", "report", "The same questionnaire was used at the same visits in both groups."),
     "4.3": ("N", "report", "Participants, who self-reported pain, remained blinded to their assignment."),
@@ -98,11 +101,20 @@ class FakeJudge(Judge):
     def judge(self, rubric: RoB2Rubric, max_new_tokens: int = 1024):
         response, document_id, quote = ANSWERS[rubric.rubric_id]
         payload = {
-            "response": response,
-            "rationale": "Fixed answer from the example table.",
             "evidence": [] if response == "NI" else [{"document_id": document_id, "quoted_text": quote}],
+            "rationale": "Fixed answer from the example table.",
+            "response": response,
         }
         return rubric.validate_result(rubric.response_model.model_validate(payload))
+
+
+def make_judge(model: Optional[str] = None) -> Judge:
+    """Return `FakeJudge` without a model name, otherwise a `GPTCustomAutoJudge` for that OpenAI model."""
+    if model is None:
+        return FakeJudge()
+    judge = GPTCustomAutoJudge()
+    judge.from_pretrained(model_id=model, token=os.environ.get("OPENAI_API_KEY", ""))
+    return judge
 
 
 def run(evaluation_input: RoB2EvaluationInput, judge: Judge) -> RoB2OverallResult:
@@ -120,10 +132,16 @@ def print_summary(result: RoB2OverallResult) -> None:
 
 
 if __name__ == "__main__":
-    result = run(make_input(), FakeJudge())
+    parser = argparse.ArgumentParser(description="RoB 2 assessment of one fictional trial result.")
+    parser.add_argument("--model", help="OpenAI model, for example gpt-4o-mini (default: fixed answers, no API key)")
+    args = parser.parse_args()
+    if args.model and not os.environ.get("OPENAI_API_KEY"):
+        parser.error("--model needs the environment variable OPENAI_API_KEY")
+    judge = make_judge(args.model)
+    result = run(make_input(), judge)
     print_summary(result)
     print()
     print(result.model_dump_json(indent=2))
     print()
-    results = RoB2DomainRunner().run(D1Workflow(), make_input(), FakeJudge())
+    results = RoB2DomainRunner().run(D1Workflow(), make_input(), judge)
     print("Domain 1 alone:", D1DecisionRule.evaluate(results).value)
