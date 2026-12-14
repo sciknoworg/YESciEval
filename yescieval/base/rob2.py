@@ -217,8 +217,8 @@ class RoB2EvaluationInput(BaseModel):
     """
     One trial result to assess, with its evidence documents.
 
-    `effect_of_interest` is optional here; the runner requires it before any judge call,
-    because Domain 2 depends on it.
+    `effect_of_interest` is optional here; a run that includes Domain 2 requires it before
+    any judge call.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -265,7 +265,7 @@ class RoB2SignalingResult(BaseModel):
     """The answer to one signalling question, with its rationale and evidence."""
 
     # Not asked from the judge (left out of the JSON schema); set by RoB2Rubric.validate_result(),
-    # or by the workflow for skipped questions.
+    # or by the runner for skipped questions.
     rubric_id: SkipJsonSchema[Optional[str]] = None
     evidence: List[EvidenceSpan]
     rationale: str

@@ -69,6 +69,11 @@ class RoB2DomainRunner:
     """
 
     def __init__(self, parser: Optional[Parser] = None, max_new_tokens: int = 1024):
+        """
+        Set the optional `parser` for raw judge text and the `max_new_tokens` passed to every judge call.
+
+        Raises `ValueError` if `max_new_tokens` is not a positive integer.
+        """
         if not isinstance(max_new_tokens, int) or isinstance(max_new_tokens, bool) or max_new_tokens < 1:
             raise ValueError("max_new_tokens must be a positive integer")
         self.parser = parser
@@ -152,13 +157,14 @@ class RoB2AssessmentRunner:
     """Assess one trial result using one judge and deterministic decision rules."""
 
     def __init__(self, *, parser: Optional[Parser] = None, max_new_tokens: int = 1024):
+        """Create the `RoB2DomainRunner` that asks the questions; `parser` and `max_new_tokens` are passed to it."""
         self.domain_runner = RoB2DomainRunner(parser=parser, max_new_tokens=max_new_tokens)
 
     def run(self, evaluation_input: RoB2EvaluationInput, judge: Judge) -> RoB2OverallResult:
         """
         Run D1-D5 in order and return all signalling results, five domain judgments and the overall judgment.
 
-        Domain 2 always runs, so `effect_of_interest` is checked once here, before any judge call.
+        Domain 2 always runs, so `effect_of_interest` is checked here, before any judge call.
         """
         check_effect_of_interest(evaluation_input)
         domains = {}

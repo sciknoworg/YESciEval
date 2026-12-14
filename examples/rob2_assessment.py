@@ -14,8 +14,9 @@ Without `--model` no API key is needed: `FakeJudge` answers from the fixed
 table `ANSWERS` and does not read the documents. The table shows how the
 pipeline works; it is not a reference assessment of the trial.
 
-With `--model` a `GPTCustomAutoJudge` asks the OpenAI model instead; nothing
-else changes. The API key is read from the environment variable OPENAI_API_KEY.
+With `--model` a `GPTCustomAutoJudge` asks the OpenAI model instead, with up to
+three attempts per question; nothing else changes. The API key is read from the
+environment variable OPENAI_API_KEY.
 
 The last line assesses Domain 1 alone, to show the parts the full assessment is
 built from: each domain package exports its signalling questions, its workflow
@@ -112,7 +113,7 @@ def make_judge(model: Optional[str] = None) -> Judge:
     """Return `FakeJudge` without a model name, otherwise a `GPTCustomAutoJudge` for that OpenAI model."""
     if model is None:
         return FakeJudge()
-    judge = GPTCustomAutoJudge()
+    judge = GPTCustomAutoJudge(max_attempts=3)
     judge.from_pretrained(model_id=model, token=os.environ.get("OPENAI_API_KEY", ""))
     return judge
 
