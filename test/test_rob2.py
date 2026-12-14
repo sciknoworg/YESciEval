@@ -217,6 +217,22 @@ class TestRoB2DomainWorkflows(unittest.TestCase):
         self.assertIsNot(D2Workflow().applicability, D2Workflow().applicability)
 
 
+class TestRoB2RubricClass(unittest.TestCase):
+
+    def test_declared_rubric_id_needs_no_instance(self):
+        # Box 4, p. 17: "1.1 Was the allocation sequence random?"; Box 6, p. 28: "2.1. Were participants aware ...".
+        self.assertEqual(RandomSequence.declared_rubric_id(), "1.1")
+        self.assertEqual(ParticipantAwareness.declared_rubric_id(), "2.1")
+
+    def test_parent_class_declares_no_rubric_id(self):
+        self.assertIsNone(RoB2Rubric.declared_rubric_id())
+
+    def test_workflow_rejects_a_question_class_without_rubric_id(self):
+        with self.assertRaises(ValidationError) as context:
+            RoB2DomainWorkflow(domain_id="D1", ordered_rubrics=(RoB2Rubric,))
+        self.assertIn("must declare a nonblank rubric ID", str(context.exception))
+
+
 class TestRoB2DomainWorkflowContract(unittest.TestCase):
 
     def test_empty_workflow_is_rejected(self):

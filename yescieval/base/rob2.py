@@ -401,6 +401,12 @@ class RoB2Rubric(Rubric):
             raise ValueError("Asked questions must allow answers and must not allow NA")
         return self
 
+    @classmethod
+    def declared_rubric_id(cls) -> Optional[str]:
+        """The rubric ID this question class declares (the default of `rubric_id`), or None; needs no instance."""
+        default = cls.model_fields["rubric_id"].default
+        return default if isinstance(default, str) else None
+
     def ordered_responses(self) -> List[RoB2SignalingResponse]:
         """Allowed responses in the official order Y, PY, PN, N, NI."""
         return [option for option in RESPONSE_OPTIONS if option in self.allowed_responses]
@@ -501,8 +507,8 @@ class RoB2DomainWorkflow(BaseModel):
             raise ValueError("Workflow must contain at least one rubric")
         seen = set()
         for criterion in self.ordered_rubrics:
-            rubric_id = criterion.model_fields["rubric_id"].default
-            if not isinstance(rubric_id, str) or not rubric_id.strip():
+            rubric_id = criterion.declared_rubric_id()
+            if rubric_id is None or not rubric_id.strip():
                 raise ValueError("Workflow rubrics must declare a nonblank rubric ID")
             if rubric_id in seen:
                 raise ValueError(f"Duplicate workflow rubric ID: {rubric_id}")

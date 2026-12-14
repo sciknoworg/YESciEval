@@ -107,7 +107,7 @@ class RoB2DomainRunner:
             check_effect_of_interest(evaluation_input)
         results: Dict[str, RoB2SignalingResult] = {}
         for criterion in workflow.ordered_rubrics:
-            rubric_id = criterion.model_fields["rubric_id"].default
+            rubric_id = criterion.declared_rubric_id()
             rule = workflow.applicability.get(rubric_id)
             if rule is not None and not rule.applies(results):
                 results[rubric_id] = RoB2SignalingResult(
