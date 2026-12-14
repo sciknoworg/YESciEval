@@ -144,7 +144,11 @@ Effect of interest: {effect_of_interest}
 
 <prior-results>
 {prior_results}
-</prior-results>"""
+</prior-results>
+
+<signalling-question>
+{rubric_id}: {question}
+</signalling-question>"""
 
 ROB2_DOCUMENT_TEMPLATE = """<document id="{document_id}" type="{document_type}">
 {content}
@@ -432,7 +436,7 @@ class RoB2Rubric(Rubric):
         )
 
     def verbalize_user_prompt(self) -> str:
-        """Fill the user prompt with the assessment frame, documents and prior results."""
+        """Fill the user prompt with the assessment frame, documents, prior results and the question."""
         frame = self.evaluation_input
         return fill_slots(
             self.user_prompt_template,
@@ -445,6 +449,8 @@ class RoB2Rubric(Rubric):
                 "effect_of_interest": frame.effect_of_interest or "not applicable",
                 "documents": self.render_documents(),
                 "prior_results": self.render_prior_results(),
+                "rubric_id": self.rubric_id,
+                "question": self.question,
             },
         )
 
