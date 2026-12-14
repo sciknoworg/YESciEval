@@ -50,6 +50,11 @@ Each rubric can be used in two ways:
         # Pairwise innovation rubric
         from yescieval.rubric.pairwise.innovation import StateOfTheArtAndNovelty
 
+.. seealso::
+
+    The signalling questions of RoB 2 for the risk of bias in randomized trials are also rubrics.
+    They have their own input and result format and are described in `RoB 2 Risk-of-Bias Assessment <rob2.html>`_.
+
 
 Pairwise Evaluation
 --------------------
