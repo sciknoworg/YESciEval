@@ -102,9 +102,9 @@ Choose exactly one of these {response_count}.
 
 <Response-Format>
 Return a single JSON object and nothing else:
-{"response": {response_values},
+{"evidence": [{"document_id": "<id>", "quoted_text": "<verbatim>"}],
  "rationale": "<2-5 sentences>",
- "evidence": [{"document_id": "<id>", "quoted_text": "<verbatim>"}]}
+ "response": {response_values}}
 </Response-Format>
 
 <Note>
@@ -263,9 +263,9 @@ class RoB2SignalingResult(BaseModel):
     # Not asked from the judge (left out of the JSON schema); set by RoB2Rubric.validate_result(),
     # or by the workflow for skipped questions.
     rubric_id: SkipJsonSchema[Optional[str]] = None
-    response: Annotated[RoB2SignalingResponse, WithJsonSchema({"type": "string", "enum": _ANSWERABLE})]
-    rationale: str
     evidence: List[EvidenceSpan]
+    rationale: str
+    response: Annotated[RoB2SignalingResponse, WithJsonSchema({"type": "string", "enum": _ANSWERABLE})]
 
 
 # ---------------------------------------------------------------------------
