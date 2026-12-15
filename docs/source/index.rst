@@ -57,7 +57,14 @@ If you find this repository helpful, feel free to cite our publication `YESciEva
 
    rubrics
    judges
-   rob2
+
+.. toctree::
+   :maxdepth: 1
+   :caption: RoB 2
+   :hidden:
+
+   rob2_rubrics
+   rob2_assessment
 
 .. toctree::
    :maxdepth: 1

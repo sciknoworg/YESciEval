@@ -1,5 +1,5 @@
-RoB 2 Risk-of-Bias Assessment
-==============================
+RoB 2 Rubrics
+=============
 
 YESciEval can assess the risk of bias in a result of a randomized trial with **RoB 2**
 (Risk of Bias 2, version of 22 August 2019 for individually randomized, parallel-group trials; see the
@@ -8,98 +8,11 @@ YESciEval can assess the risk of bias in a result of a randomized trial with **R
 The tool is described in: Sterne JAC, Savović J, Page MJ, et al. RoB 2: a revised tool for assessing risk
 of bias in randomised trials. `BMJ 2019;366:l4898 <https://doi.org/10.1136/bmj.l4898>`_.
 
-An assessment has two parts:
-
-1. A judge answers the **signalling questions** of RoB 2 from the documents of the trial.
-   Each signalling question is one rubric.
-2. Fixed decision rules compute a suggested judgment for each of the **five domains** and an
-   **overall** judgment from these answers.
-
-One assessment covers **one trial result for one target outcome**: one trial, one outcome and
-one comparison of an intervention with a comparator.
-
-.. code-block:: python
-
-    import os
-
-    from yescieval import GPTCustomAutoJudge
-    from yescieval.base import EvidenceDocument, RoB2EvaluationInput
-    from yescieval.rubric.pointwise.rob2 import RoB2AssessmentRunner
-
-    # Step 1: Describe the trial result and give the documents of the trial
-    evaluation_input = RoB2EvaluationInput(
-        study_id="knee-pain-trial",
-        target_outcome="WOMAC pain score",
-        intervention="Drug A",
-        comparator="Placebo",
-        timepoint="12 weeks",
-        effect_of_interest="assignment",
-        evidence_documents=[
-            EvidenceDocument(document_id="report", document_type="primary_report", content="Full text of the trial report."),
-            EvidenceDocument(document_id="protocol", document_type="protocol", content="Full text of the trial protocol."),
-        ],
-    )
-
-    # Step 2: Load a judge
-    judge = GPTCustomAutoJudge(max_attempts=3)
-    judge.from_pretrained(model_id="gpt-4o-mini", token=os.environ["OPENAI_API_KEY"])
-
-    # Step 3: Run the assessment
-    result = RoB2AssessmentRunner().run(evaluation_input, judge)
-
-    print("Overall:", result.suggested_judgment.value)
-    for domain_id, domain in result.domains.items():
-        print(domain_id, domain.suggested_judgment.value)
-
-.. note::
-
-    A judge that returns raw text (for example ``AutoJudge``) needs a parser:
-    ``RoB2AssessmentRunner(parser=GPTParser(openai_key=...))``.
-
-
-Input
------
-
-``RoB2EvaluationInput`` describes the trial result:
-
-.. list-table::
-   :header-rows: 1
-   :widths: 25 15 60
-
-   * - Field
-     - Required
-     - Description
-   * - ``study_id``
-     - yes
-     - Name or identifier of the trial.
-   * - ``target_outcome``
-     - yes
-     - The outcome whose result is assessed.
-   * - ``intervention``
-     - yes
-     - The experimental intervention.
-   * - ``comparator``
-     - yes
-     - The comparator intervention.
-   * - ``timepoint``
-     - no
-     - Time point of the outcome measurement.
-   * - ``effect_of_interest``
-     - for Domain 2
-     - Set to ``"assignment"``. See `Conditional questions and effect of interest`_.
-   * - ``evidence_documents``
-     - yes
-     - One or more ``EvidenceDocument`` objects with unique ``document_id`` values.
-
-An ``EvidenceDocument`` has a ``document_id``, the ``content`` (the text the judge reads) and a
-``document_type``: ``primary_report``, ``supplement``, ``protocol``, ``registry``, ``sap``
-(statistical analysis plan) or ``other``.
-
 
 Signalling questions
 --------------------
 
-RoB 2 has 22 signalling questions in five domains. Each domain is a package under
+RoB 2 has 22 signalling questions in five domains. Each signalling question is one rubric. Each domain is a package under
 ``yescieval.rubric.pointwise.rob2`` with its question rubrics, its workflow (``D1Workflow`` to
 ``D5Workflow``) and its decision rule (``D1DecisionRule`` to ``D5DecisionRule``), for example
 ``from yescieval.rubric.pointwise.rob2.randomization import RandomSequence, D1Workflow, D1DecisionRule``.
@@ -221,6 +134,10 @@ RoB 2 has 22 signalling questions in five domains. Each domain is a package unde
      - Is the numerical result being assessed likely to have been selected, on the basis of the results, from multiple eligible analyses of the data?
      - always
 
+
+Response labels
+---------------
+
 The judge answers each question with one of these labels, a rationale and evidence quotes from the documents:
 
 .. list-table::
@@ -250,57 +167,88 @@ The judge answers each question with one of these labels, a rationale and eviden
      - Recorded for a question that is not asked.
 
 
-Conditional questions and effect of interest
---------------------------------------------
+Input
+-----
 
-Some questions are asked only after certain answers to earlier questions of the same domain (column
-*Asked* above). A question that is not asked gets the response ``NA``, so a complete assessment has a
-result for each of the 22 questions.
+``RoB2EvaluationInput`` describes the trial result:
 
-Domain 2 depends on the effect of interest. Set ``effect_of_interest="assignment"`` (effect of assignment
-to intervention); the questions for the effect of adhering to intervention (``"adherence"``) are not available.
+.. list-table::
+   :header-rows: 1
+   :widths: 25 15 60
+
+   * - Field
+     - Required
+     - Description
+   * - ``study_id``
+     - yes
+     - Name or identifier of the trial.
+   * - ``target_outcome``
+     - yes
+     - The outcome whose result is assessed.
+   * - ``intervention``
+     - yes
+     - The experimental intervention.
+   * - ``comparator``
+     - yes
+     - The comparator intervention.
+   * - ``timepoint``
+     - no
+     - Time point of the outcome measurement.
+   * - ``effect_of_interest``
+     - for Domain 2
+     - Set to ``"assignment"``. See `RoB 2 Assessment <rob2_assessment.html>`_.
+   * - ``evidence_documents``
+     - yes
+     - One or more ``EvidenceDocument`` objects with unique ``document_id`` values.
+
+An ``EvidenceDocument`` has a ``document_id``, the ``content`` (the text the judge reads) and a
+``document_type``: ``primary_report``, ``supplement``, ``protocol``, ``registry``, ``sap``
+(statistical analysis plan) or ``other``.
 
 
-Domain and overall judgments
-----------------------------
+Using a question rubric
+-----------------------
 
-A judgment is ``low``, ``some_concerns`` or ``high``. The decision rule of each domain follows the
-algorithm of the official guidance (Tables 4, 6, 10, 12 and 14). The overall judgment follows Table 1:
-``high`` if any domain is ``high``, ``low`` if all domains are ``low``, and ``some_concerns`` otherwise.
+A question rubric takes the input and is answered by a judge:
 
 .. code-block:: python
 
-    print(result.suggested_judgment.value)                # overall judgment
+    import os
 
-    domain = result.domains["D2"]                         # one result per domain, "D1" to "D5"
-    print(domain.suggested_judgment.value)                # domain judgment
+    from yescieval import GPTCustomAutoJudge
+    from yescieval.base import EvidenceDocument, RoB2EvaluationInput
+    from yescieval.rubric.pointwise.rob2.randomization import RandomSequence
 
-    answer = domain.signaling_results["2.1"]              # one result per question
+    # Step 1: Describe the trial result and give the documents of the trial
+    evaluation_input = RoB2EvaluationInput(
+        study_id="knee-pain-trial",
+        target_outcome="WOMAC pain score",
+        intervention="Drug A",
+        comparator="Placebo",
+        timepoint="12 weeks",
+        effect_of_interest="assignment",
+        evidence_documents=[
+            EvidenceDocument(document_id="report", document_type="primary_report", content="Full text of the trial report."),
+            EvidenceDocument(document_id="protocol", document_type="protocol", content="Full text of the trial protocol."),
+        ],
+    )
+
+    # Step 2: Create a rubric
+    rubric = RandomSequence(evaluation_input=evaluation_input)
+
+    # Step 3: Load a judge
+    judge = GPTCustomAutoJudge(max_attempts=3)
+    judge.from_pretrained(model_id="gpt-4o-mini", token=os.environ["OPENAI_API_KEY"])
+
+    # Step 4: Answer the question
+    answer = judge.judge(rubric)
     print(answer.response.value, answer.rationale)
     for span in answer.evidence:
         print(span.document_id, span.quoted_text)
 
-    print(result.model_dump_json(indent=2))               # the complete assessment as JSON
+.. seealso::
 
-.. note::
-
-    The judgments are **suggestions**. A reviewer can record a different judgment for a domain or for the
-    overall result in ``final_judgment``, together with an ``override_rationale``.
-
-
-Example
--------
-
-`examples/rob2_assessment.py <https://github.com/sciknoworg/YESciEval/blob/main/examples/rob2_assessment.py>`_
-assesses one fictional trial result. Run it from the root of the repository:
-
-.. code-block:: bash
-
-    # Fixed example answers, no API key needed
-    python -m examples.rob2_assessment
-
-    # A real OpenAI model; the API key is read from the environment variable OPENAI_API_KEY
-    python -m examples.rob2_assessment --model gpt-4o-mini
+    `RoB 2 Assessment <rob2_assessment.html>`_ shows how to run all questions and get the judgments.
 
 
 Source modules
@@ -310,5 +258,3 @@ Source modules
   input and result models and the parent classes.
 - `yescieval/rubric/pointwise/rob2/ <https://github.com/sciknoworg/YESciEval/tree/main/yescieval/rubric/pointwise/rob2>`_:
   the five domain packages with their questions, workflows and decision rules.
-- `yescieval/rubric/pointwise/rob2/runner.py <https://github.com/sciknoworg/YESciEval/blob/main/yescieval/rubric/pointwise/rob2/runner.py>`_:
-  effect of interest, overall judgment and the runners.
