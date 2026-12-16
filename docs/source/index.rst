@@ -60,6 +60,15 @@ If you find this repository helpful, feel free to cite our publication `YESciEva
 
 .. toctree::
    :maxdepth: 1
+   :caption: RoB 2
+   :hidden:
+
+   rob2/overview
+   rob2/rubrics
+   rob2/assessment
+
+.. toctree::
+   :maxdepth: 1
    :caption: Package Reference
    :glob:
    :hidden:
