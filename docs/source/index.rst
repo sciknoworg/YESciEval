@@ -63,6 +63,7 @@ If you find this repository helpful, feel free to cite our publication `YESciEva
    :caption: RoB 2
    :hidden:
 
+   rob2/overview
    rob2/rubrics
    rob2/assessment
 

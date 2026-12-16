@@ -132,7 +132,7 @@ from yescieval.rubric.pairwise.innovation import StateOfTheArtAndNovelty
 
 A complete list of rubrics are available at YESciEval [📚 Rubrics](https://yescieval.readthedocs.io/rubrics.html) page.
 
-YESciEval also includes the 22 signalling questions of **RoB 2** (Risk of Bias 2) for randomized trials as rubrics. `RoB2AssessmentRunner` asks them with one judge and computes the five domain judgments and the overall judgment with fixed rules. See the [📚 RoB 2 Rubrics](https://yescieval.readthedocs.io/rob2/rubrics.html) and [📚 RoB 2 Assessment](https://yescieval.readthedocs.io/rob2/assessment.html) pages and [examples/rob2_assessment.py](examples/rob2_assessment.py).
+YESciEval also includes the 22 signalling questions of **RoB 2** (Risk of Bias 2) for randomized trials as rubrics. `RoB2AssessmentRunner` asks them with one judge and computes the five domain judgments and the overall judgment with fixed rules. See the RoB 2 [📚 Overview](https://yescieval.readthedocs.io/rob2/overview.html), [📚 Rubrics](https://yescieval.readthedocs.io/rob2/rubrics.html) and [📚 Assessment](https://yescieval.readthedocs.io/rob2/assessment.html) pages and [examples/rob2_assessment.py](examples/rob2_assessment.py).
 
 ## 💡 Acknowledgements
 

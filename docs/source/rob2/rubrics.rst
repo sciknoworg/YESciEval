@@ -1,12 +1,7 @@
 Rubrics
 ========
 
-YESciEval can assess the risk of bias in a result of a randomized trial with **RoB 2**
-(Risk of Bias 2, version of 22 August 2019 for individually randomized, parallel-group trials; see the
-`official guidance <https://drive.google.com/file/d/19R9savfPdCHC8XLz2iiMvL_71lPJERWK/view>`_ and the
-`RoB 2 website <https://www.riskofbias.info/welcome/rob-2-0-tool/current-version-of-rob-2>`_).
-The tool is described in: Sterne JAC, Savović J, Page MJ, et al. RoB 2: a revised tool for assessing risk
-of bias in randomised trials. `BMJ 2019;366:l4898 <https://doi.org/10.1136/bmj.l4898>`_.
+This page describes the RoB 2 rubrics; see the `Overview <overview.html>`_ for what RoB 2 is.
 
 
 Signalling questions
