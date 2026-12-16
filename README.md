@@ -123,7 +123,7 @@ from yescieval.rubric.pairwise.depth import MechanisticUnderstanding, CausalReas
 # Breadth rubrics
 from yescieval.rubric.pairwise.breadth import ContextCoverage, MethodCoverage, DimensionCoverage, ScaleCoverage, ScopeCoverage
 # Rigor rubrics
-from yescieval.rubric.pairiwise.rigor import EpistemicCalibration, QuantitativeEvidenceAndUncertainty, ExplicitUncertainty
+from yescieval.rubric.pairwise.rigor import EpistemicCalibration, QuantitativeEvidenceAndUncertainty, ExplicitUncertainty
 # Gap rubric
 from yescieval.rubric.pairwise.gap import GapIdentification
 # Innovation rubric

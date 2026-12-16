@@ -1,5 +1,18 @@
 ## Changelog
 
+### v0.11.0 (December 16, 2026)
+* Added RoB 2 (Risk of Bias 2) assessment for randomized trials: the 22 signalling-question rubrics across the five domains, per-domain workflows and decision rules, the overall judgment rule, and `RoB2AssessmentRunner` (Issue [#49] [#50]) (PR [#69] [#70] [#71] [#73])
+* Added rubric response models (`RubricLikertScale`, `RubricPairwiseLikertScale`) and `validate_result()` used by `GPTCustomAutoJudge` and `GPTParser` (Issue [#50] [#55] [#56])
+* Added `max_attempts` and `retry_delay` retry options to `GPTCustomAutoJudge` and `GPTParser`
+* Added `SynthesisRubric` base class and moved synthesis inputs out of the base `Rubric` (Issue [#54]) (PR [#66])
+* Added gap pairwise rubric `GapIdentification` and relevant injectors (Issue [#30]) (PR [#43] [#44])
+* Added innovation pairwise rubric `StateOfTheArtAndNovelty` and relevant injectors (Issue [#29]) (PR [#45] [#46])
+* Added RoB 2 documentation (overview, rubrics and assessment pages) and the `examples/rob2_assessment.py` example
+* Added unittests for RoB 2, judges, parsers, utils and response models
+* Run CI tests on pull requests to `dev`
+* Updated documentation and README
+* Fixed typo in the README pairwise rigor import path
+
 ### v0.10.0 (April 22, 2026)
 * Minor fix to documentation (PR [#41])
 * Add unittests for injectors (PR [#41])
