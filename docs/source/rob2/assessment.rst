@@ -1,10 +1,10 @@
-RoB 2 Assessment
-================
+Assessment
+==========
 
 An assessment has two parts:
 
 1. A judge answers the **signalling questions** of RoB 2 from the documents of the trial.
-   Each signalling question is one rubric (see `RoB 2 Rubrics <rob2_rubrics.html>`_).
+   Each signalling question is one rubric (see `Rubrics <rubrics.html>`_).
 2. Fixed decision rules compute a suggested judgment for each of the **five domains** and an
    **overall** judgment from these answers.
 
@@ -54,7 +54,7 @@ Conditional questions and effect of interest
 --------------------------------------------
 
 Some questions are asked only after certain answers to earlier questions of the same domain (column
-*Asked* in `RoB 2 Rubrics <rob2_rubrics.html>`_). A question that is not asked gets the response ``NA``, so a complete assessment has a
+*Asked* in `Rubrics <rubrics.html>`_). A question that is not asked gets the response ``NA``, so a complete assessment has a
 result for each of the 22 questions.
 
 Domain 2 depends on the effect of interest. Set ``effect_of_interest="assignment"`` (effect of assignment

@@ -53,7 +53,7 @@ Each rubric can be used in two ways:
 .. seealso::
 
     The signalling questions of RoB 2 for the risk of bias in randomized trials are also rubrics.
-    They have their own input and result format and are described in `RoB 2 Rubrics <rob2_rubrics.html>`_.
+    They have their own input and result format and are described in `RoB 2 Rubrics <rob2/rubrics.html>`_.
 
 
 Pairwise Evaluation

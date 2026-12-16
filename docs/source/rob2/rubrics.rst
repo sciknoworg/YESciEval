@@ -1,5 +1,5 @@
-RoB 2 Rubrics
-=============
+Rubrics
+========
 
 YESciEval can assess the risk of bias in a result of a randomized trial with **RoB 2**
 (Risk of Bias 2, version of 22 August 2019 for individually randomized, parallel-group trials; see the
@@ -196,7 +196,7 @@ Input
      - Time point of the outcome measurement.
    * - ``effect_of_interest``
      - for Domain 2
-     - Set to ``"assignment"``. See `RoB 2 Assessment <rob2_assessment.html>`_.
+     - Set to ``"assignment"``. See `Assessment <assessment.html>`_.
    * - ``evidence_documents``
      - yes
      - One or more ``EvidenceDocument`` objects with unique ``document_id`` values.
@@ -248,7 +248,7 @@ A question rubric takes the input and is answered by a judge:
 
 .. seealso::
 
-    `RoB 2 Assessment <rob2_assessment.html>`_ shows how to run all questions and get the judgments.
+    `Assessment <assessment.html>`_ shows how to run all questions and get the judgments.
 
 
 Source modules

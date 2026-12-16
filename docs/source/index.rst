@@ -63,8 +63,8 @@ If you find this repository helpful, feel free to cite our publication `YESciEva
    :caption: RoB 2
    :hidden:
 
-   rob2_rubrics
-   rob2_assessment
+   rob2/rubrics
+   rob2/assessment
 
 .. toctree::
    :maxdepth: 1
